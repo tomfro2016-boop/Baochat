@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarPlus, Camera, Check, Trash2 } from 'lucide-react';
+import { CalendarPlus, Camera, Check, Search, Trash2, X } from 'lucide-react';
 import { ErrorNote, Page, Section, Spinner } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { api } from '@/lib/client/api';
@@ -21,6 +21,50 @@ const CATS = ['Ăn uống', 'Đi lại', 'Mua sắm', 'Hóa đơn', 'Giải trí
 
 const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const daysTo = (d: string) => Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(today() + 'T00:00:00Z')) / 86400e3);
+
+const PIE_COLORS = ['#F0A528', '#6FAE8B', '#7BA7D9', '#D98A7A', '#B79AD9', '#C9C27A', '#8FA3A8', '#A0907F'];
+
+function Pie({ data }: { data: [string, number][] }) {
+  const total = data.reduce((a, [, v]) => a + v, 0);
+  if (!total) return null;
+  let acc = 0;
+  const R = 52;
+  const arcs = data.map(([name, v], i) => {
+    const a0 = (acc / total) * 2 * Math.PI;
+    acc += v;
+    const a1 = (acc / total) * 2 * Math.PI;
+    const pt = (a: number) => `${60 + R * Math.sin(a)} ${60 - R * Math.cos(a)}`;
+    const large = a1 - a0 > Math.PI ? 1 : 0;
+    const d = data.length === 1 ? `M60 ${60 - R} A${R} ${R} 0 1 1 59.99 ${60 - R} Z` : `M60 60 L${pt(a0)} A${R} ${R} 0 ${large} 1 ${pt(a1)} Z`;
+    return <path key={name} d={d} fill={PIE_COLORS[i % PIE_COLORS.length]} stroke="var(--surface)" strokeWidth="1.5" />;
+  });
+  return (
+    <div className="flex flex-wrap items-center gap-6">
+      <svg viewBox="0 0 120 120" className="h-36 w-36 shrink-0" role="img" aria-label="pie">{arcs}</svg>
+      <ul className="space-y-1 text-sm">
+        {data.map(([name, v], i) => (
+          <li key={name} className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
+            <span>{name}</span>
+            <span className="font-mono text-xs tabular-nums text-muted">{fmtNum(v)}đ · {Math.round((v / total) * 100)}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const prevMonth = (m: string) => {
+  const [y, mo] = m.split('-').map(Number);
+  const d = new Date(Date.UTC(y, mo - 2, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+
+const DEFAULT_QUICK: { label: string; amount: number; category: string }[] = [
+  { label: 'Cà phê', amount: 85000, category: 'Ăn uống' },
+  { label: 'Xăng', amount: 100000, category: 'Đi lại' },
+  { label: 'Ăn trưa', amount: 50000, category: 'Ăn uống' },
+];
 
 function downloadIcs(it: Item) {
   const d = it.next.replace(/-/g, '');
@@ -50,6 +94,54 @@ export default function LifePage() {
   const { tr } = useApp();
   const [tab, setTab] = useState<'cal' | 'money'>('cal');
   const [err, setErr] = useState('');
+
+  // ---- hỏi Sổ tay bằng câu tự nhiên
+  const [askQ, setAskQ] = useState('');
+  const [askBusy, setAskBusy] = useState(false);
+  const [askRes, setAskRes] = useState<{ answer: string; rows: { title: string; date: string; time?: string | null; amount?: number }[] } | null>(null);
+  const ask = async () => {
+    if (askQ.trim().length < 2) return;
+    setAskBusy(true);
+    setErr('');
+    try {
+      setAskRes(await api('/api/life/ask', { body: { question: askQ.trim() } }));
+    } catch (e2) {
+      setErr(e2 instanceof Error ? e2.message : String(e2));
+    } finally {
+      setAskBusy(false);
+    }
+  };
+
+  // ---- chia sẻ lịch
+  const [share, setShare] = useState<{ token: string; kinds: string[]; include_notes: boolean } | null>(null);
+  const [shKinds, setShKinds] = useState<string[]>(['event']);
+  const [shNotes, setShNotes] = useState(false);
+  useEffect(() => {
+    api<{ share: { token: string; kinds: string[]; include_notes: boolean } | null }>('/api/life/share')
+      .then((d) => {
+        setShare(d.share);
+        if (d.share) {
+          setShKinds(d.share.kinds);
+          setShNotes(d.share.include_notes);
+        }
+      })
+      .catch(() => {});
+  }, []);
+  const saveShare = async () => {
+    try {
+      const r = await api<{ share: { token: string; kinds: string[]; include_notes: boolean } }>('/api/life/share', { body: { kinds: shKinds, includeNotes: shNotes } });
+      setShare(r.share);
+      try {
+        await navigator.clipboard.writeText(`${window.location.origin}/n/${r.share.token}`);
+      } catch {}
+    } catch (e2) {
+      setErr(e2 instanceof Error ? e2.message : String(e2));
+    }
+  };
+  const stopShare = async () => {
+    await api('/api/life/share', { method: 'DELETE' }).catch(() => {});
+    setShare(null);
+  };
 
   // ---- lịch
   const [items, setItems] = useState<Item[] | null>(null);
@@ -86,6 +178,31 @@ export default function LifePage() {
   const [budgetIn, setBudgetIn] = useState('');
   const [e, setE] = useState({ amount: '', category: 'Ăn uống', note: '', date: today() });
   const [scanBusy, setScanBusy] = useState(false);
+  const [prevSpent, setPrevSpent] = useState<number | null>(null);
+  const [quick, setQuick] = useState(DEFAULT_QUICK);
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem('bc_quick') || 'null');
+      if (Array.isArray(v) && v.length) setQuick(v.filter((x: any) => x && typeof x.label === 'string' && Number.isFinite(x.amount)).slice(0, 12));
+    } catch {}
+  }, []);
+  const saveQuick = (list: typeof DEFAULT_QUICK) => {
+    setQuick(list);
+    try {
+      localStorage.setItem('bc_quick', JSON.stringify(list));
+    } catch {}
+  };
+  const quickAdd = async (x: (typeof DEFAULT_QUICK)[number]) => {
+    setErr('');
+    try {
+      await api('/api/expenses', { body: { amount: x.amount, category: x.category, note: x.label, date: today() } });
+      setOk(`${tr('Đã ghi', 'Logged')}: ${x.label} ${fmtNum(x.amount)}đ`);
+      if (month === today().slice(0, 7)) loadExp();
+    } catch (e2) {
+      setErr(e2 instanceof Error ? e2.message : String(e2));
+    }
+  };
+  const [ok, setOk] = useState('');
   const scanRef = useRef<HTMLInputElement>(null);
   const loadExp = useCallback(() => {
     api<{ items: Exp[]; spent: number; budget: number | null }>(`/api/expenses?month=${month}`)
@@ -96,6 +213,7 @@ export default function LifePage() {
         setBudgetIn(d.budget !== null ? String(d.budget) : '');
       })
       .catch((x) => setErr(String(x?.message || x)));
+    api<{ spent: number }>(`/api/expenses?month=${prevMonth(month)}`).then((d) => setPrevSpent(d.spent)).catch(() => setPrevSpent(null));
   }, [month]);
   useEffect(() => {
     if (tab === 'money') loadExp();
@@ -145,6 +263,26 @@ export default function LifePage() {
     <Page title={tr('Sổ tay', 'Notebook')} subtitle={tr('Lịch hẹn, sinh nhật, cam kết, hóa đơn định kỳ và chi tiêu của bạn. AI trong Baochat đọc sổ này để nhắc việc và kiểm tra trùng lịch. Dữ liệu do bạn tự nhập, Baochat không đọc email hay ngân hàng.', 'Your events, birthdays, commitments, bills and spending. The AI reads this to remind you and check conflicts. You enter the data yourself; Baochat never reads email or banks.')}>
       <div className="mb-4 flex gap-1">{tabBtn('cal', tr('Lịch & nhắc', 'Calendar & reminders'))}{tabBtn('money', tr('Chi tiêu', 'Spending'))}</div>
       {err && <ErrorNote>{err}</ErrorNote>}
+      {ok && <p className="mb-3 text-sm text-ok">{ok}</p>}
+      <div className="mb-4">
+        <div className="flex gap-2">
+          <input className="input flex-1" maxLength={300} value={askQ} placeholder={tr('Hỏi Sổ tay: "tháng này tôi xài cà phê bao nhiêu?", "tuần sau có lịch gì?"', 'Ask your notebook: "how much did I spend on coffee this month?"')} onChange={(x) => setAskQ(x.target.value)} onKeyDown={(x) => { if (x.key === 'Enter' && !x.nativeEvent.isComposing) ask(); }} />
+          <button className="btn btn-primary" onClick={ask} disabled={askBusy || askQ.trim().length < 2}><Search size={15} strokeWidth={1.5} /> {askBusy ? tr('Đang tìm…', 'Searching…') : tr('Hỏi', 'Ask')}</button>
+        </div>
+        {askRes && (
+          <div className="card mt-2 p-4 text-sm">
+            <div className="flex items-start gap-2"><p className="flex-1 font-medium">{askRes.answer}</p><button className="text-muted hover:text-ink" onClick={() => setAskRes(null)} aria-label="close"><X size={14} /></button></div>
+            {askRes.rows.length > 0 && (
+              <ul className="mt-2 space-y-1">
+                {askRes.rows.map((r, i) => (
+                  <li key={i} className="flex gap-3 text-xs text-muted"><span className="w-24 shrink-0 font-mono">{r.date}{r.time ? ` ${r.time}` : ''}</span><span className="min-w-0 flex-1 truncate">{r.title}</span>{r.amount !== undefined && <span className="font-mono tabular-nums">{fmtNum(r.amount)}đ</span>}</li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-2 text-xs text-muted">{tr('Con số được cộng trực tiếp từ dữ liệu trong Sổ tay, AI chỉ giúp hiểu câu hỏi.', 'Numbers are summed directly from your data; the AI only interprets the question.')}</p>
+          </div>
+        )}
+      </div>
 
       {tab === 'cal' && (
         <>
@@ -189,6 +327,23 @@ export default function LifePage() {
               </ul>
             )}
           </Section>
+          <Section title={tr('Chia sẻ lịch cho bạn bè', 'Share your calendar')} hint={tr('Tạo liên kết chỉ đọc, luôn cập nhật theo Sổ tay. Ghi chú về người thân không bao giờ được chia sẻ.', 'Read-only link that stays up to date. Person notes are never shared.')}>
+            <div className="flex flex-wrap gap-3 text-sm">
+              {KINDS.filter((k) => k[0] !== 'person').map((k) => (
+                <label key={k[0]} className="flex items-center gap-1.5"><input type="checkbox" checked={shKinds.includes(k[0])} onChange={(x) => setShKinds((l) => (x.target.checked ? [...l, k[0]] : l.filter((y) => y !== k[0])))} /> {tr(k[1], k[2])}</label>
+              ))}
+              <label className="flex items-center gap-1.5 text-muted"><input type="checkbox" checked={shNotes} onChange={(x) => setShNotes(x.target.checked)} /> {tr('Kèm ghi chú', 'Include notes')}</label>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+              <button className="btn btn-primary" disabled={!shKinds.length} onClick={saveShare}>{share ? tr('Cập nhật & chép link', 'Update & copy link') : tr('Tạo liên kết chia sẻ', 'Create share link')}</button>
+              {share && (
+                <>
+                  <span className="max-w-[260px] truncate font-mono text-xs text-muted">/n/{share.token}</span>
+                  <button className="text-danger hover:underline" onClick={stopShare}>{tr('Thu hồi', 'Revoke')}</button>
+                </>
+              )}
+            </div>
+          </Section>
         </>
       )}
 
@@ -213,7 +368,39 @@ export default function LifePage() {
               </div>
             )}
           </Section>
+          <Section title={tr('Thống kê tháng', 'Monthly stats')}>
+            <p className="mb-3 text-sm">
+              {tr('Tháng này', 'This month')}: <span className="font-mono tabular-nums">{fmtNum(spent)}đ</span>
+              {prevSpent !== null && (
+                <span className="text-muted">
+                  {' '}· {tr('tháng trước', 'last month')} <span className="font-mono tabular-nums">{fmtNum(prevSpent)}đ</span>
+                  {prevSpent > 0 ? (
+                    <span className={spent > prevSpent ? 'text-danger' : 'text-ok'}> ({spent >= prevSpent ? '+' : '−'}{Math.abs(Math.round(((spent - prevSpent) / prevSpent) * 100))}%)</span>
+                  ) : null}
+                </span>
+              )}
+            </p>
+            {Object.keys(byCat).length > 0 ? <Pie data={Object.entries(byCat).sort((a, b) => b[1] - a[1])} /> : <p className="text-sm text-muted">{tr('Chưa có dữ liệu để vẽ biểu đồ.', 'No data to chart yet.')}</p>}
+          </Section>
           <Section title={tr('Ghi chi tiêu', 'Add expense')} hint={tr('Chụp hóa đơn để AI đọc giúp số tiền (bạn xem lại rồi mới lưu).', 'Photograph a receipt and the AI reads it; you review before saving.')}>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              {quick.map((x, i) => (
+                <span key={x.label + i} className="chip !py-1">
+                  <button onClick={() => quickAdd(x)} title={tr('Bấm để ghi ngay hôm nay', 'Click to log now')}>{x.label} {fmtNum(x.amount)}đ</button>
+                  <button className="ml-1.5 text-muted hover:text-danger" onClick={() => saveQuick(quick.filter((_, j) => j !== i))} aria-label={tr('Xóa mẫu', 'Remove')}>×</button>
+                </span>
+              ))}
+              <button
+                className="text-xs text-primary hover:underline"
+                onClick={() => {
+                  const amount = Math.round(Number(e.amount.replace(/[^\d]/g, '')));
+                  if (!amount || !e.note.trim()) return setErr(tr('Điền số tiền và ghi chú ở form bên dưới rồi bấm lại để lưu thành mẫu nhanh.', 'Fill amount and note below, then click again to save as a quick button.'));
+                  saveQuick([...quick, { label: e.note.trim().slice(0, 20), amount, category: e.category }].slice(0, 12));
+                }}
+              >
+                {tr('+ Lưu form thành mẫu nhanh', '+ Save form as quick button')}
+              </button>
+            </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <input className="input" inputMode="numeric" placeholder={tr('Số tiền (đồng)', 'Amount (VND)')} value={e.amount} onChange={(x) => setE({ ...e, amount: x.target.value })} />
               <select className="input" value={e.category} onChange={(x) => setE({ ...e, category: x.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select>

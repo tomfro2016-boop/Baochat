@@ -799,6 +799,7 @@ export default function ChatView() {
     { t: tr('Giải thích async/await trong JavaScript kèm ví dụ', 'Explain async/await in JavaScript with examples') },
     { t: tr('Tìm tin công nghệ mới nhất hôm nay', "Find today's latest tech news"), search: true },
     { t: tr('Giải phương trình x² − 5x + 6 = 0 từng bước', 'Solve x² − 5x + 6 = 0 step by step') },
+    { t: tr('Tạo web 1 trang bán trà sữa cho tôi', 'Build a one-page website for a bubble tea shop') },
   ];
 
   const empty = msgs.length === 0 && !loadingConv;
@@ -902,7 +903,7 @@ export default function ChatView() {
                 </div>
               ) : null}
 
-              <ol className="relative mt-10 divide-y divide-line border-y border-line">
+              <ol className="hide-in-focus relative mt-10 divide-y divide-line border-y border-line">
                 {suggestions.map((s, n) => (
                   <li key={s.t} className="spot" onPointerMove={spot}>
                     <button

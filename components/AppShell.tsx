@@ -9,6 +9,7 @@ import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
 import NudgeBar from './NudgeBar';
+import FocusMode from './FocusMode';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 import { timeAgo } from '@/lib/client/util';
@@ -241,7 +242,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-[100dvh] overflow-hidden">
-      <aside className="hidden w-64 shrink-0 border-r border-line lg:block">
+      <aside className="hide-in-focus hidden w-64 shrink-0 border-r border-line lg:block">
         <Sidebar />
       </aside>
 
@@ -275,6 +276,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <main className="flex min-h-0 flex-1 flex-col"><NudgeBar /><div className="min-h-0 flex-1">{children}</div></main>
       </div>
       <CommandPalette />
+      <FocusMode />
     </div>
   );
 }

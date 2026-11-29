@@ -16,7 +16,48 @@ const MODES: { id: Mode; vi: string; en: string }[] = [
 ];
 
 export default function SettingsPage() {
-  const { me, tr, lang, setLang, theme, setTheme, setAccent, refresh } = useApp();
+  const { me, tr, lang, setLang, theme, setTheme, setAccent, refresh, bumpConvs } = useApp();
+
+  type CT = { id: string; title: string; why: string };
+  type CM = { keep: { id: string; title: string }; merge: { id: string; title: string }[]; why: string };
+  const [cc, setCc] = useState<{ trivial: CT[]; merges: CM[] } | null>(null);
+  const [ccBusy, setCcBusy] = useState(false);
+  const [ccPickDel, setCcPickDel] = useState<Record<string, boolean>>({});
+  const [ccPickMerge, setCcPickMerge] = useState<Record<number, boolean>>({});
+  const [ccMsg, setCcMsg] = useState('');
+  const [ccErr, setCcErr] = useState('');
+  const scanConvs = async () => {
+    setCcBusy(true);
+    setCcErr('');
+    setCcMsg('');
+    try {
+      const r = await api<{ trivial: CT[]; merges: CM[] }>('/api/conversations/cleanup', { body: {} });
+      setCc(r);
+      setCcPickDel(Object.fromEntries(r.trivial.map((x) => [x.id, true])));
+      setCcPickMerge(Object.fromEntries(r.merges.map((_, k) => [k, true])));
+    } catch (e) {
+      setCcErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setCcBusy(false);
+    }
+  };
+  const applyConvs = async () => {
+    if (!cc) return;
+    setCcBusy(true);
+    setCcErr('');
+    try {
+      const deleteIds = cc.trivial.filter((x) => ccPickDel[x.id]).map((x) => x.id);
+      const merges = cc.merges.filter((_, k) => ccPickMerge[k]).map((m) => ({ keepId: m.keep.id, mergeIds: m.merge.map((x) => x.id) }));
+      const r = await api<{ deleted: number; merged: number }>('/api/conversations/cleanup', { body: { apply: { deleteIds, merges } } });
+      setCcMsg(tr(`Đã xóa ${r.deleted} và gộp ${r.merged} cuộc trò chuyện.`, `Deleted ${r.deleted} and merged ${r.merged} conversations.`));
+      setCc(null);
+      bumpConvs();
+    } catch (e) {
+      setCcErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setCcBusy(false);
+    }
+  };
   const u = me!.user;
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -119,6 +160,52 @@ export default function SettingsPage() {
         </div>
       )}
 
+      <Section title={tr('Dọn dẹp cuộc trò chuyện', 'Clean up conversations')} hint={tr('Cuộc trò chuyện trống hoặc chỉ có "hi", "test" được tìm bằng quy tắc đơn giản; cuộc trùng chủ đề do AI đề xuất (tốn một ít token). Không có gì bị xóa cho đến khi bạn tick và xác nhận. Cuộc đã ghim luôn được giữ.', 'Empty or trivial chats are found by simple rules; duplicate topics are suggested by AI (uses a few tokens). Nothing is deleted until you confirm. Pinned chats are always kept.')}>
+        <button className="btn btn-ghost" onClick={scanConvs} disabled={ccBusy}>{ccBusy ? tr('Đang xem xét…', 'Reviewing…') : tr('Tìm cuộc trò chuyện nên dọn', 'Find chats to clean up')}</button>
+        {ccErr && <div className="mt-3"><ErrorNote>{ccErr}</ErrorNote></div>}
+        {ccMsg && <p className="mt-3 text-sm text-ok">{ccMsg}</p>}
+        {cc && (
+          <div className="mt-4 space-y-4 text-sm">
+            {cc.trivial.length === 0 && cc.merges.length === 0 && <p className="text-muted">{tr('Không có gì cần dọn.', 'Nothing to clean up.')}</p>}
+            {cc.trivial.length > 0 && (
+              <div>
+                <p className="mb-1.5 font-medium">{tr('Đề xuất xóa', 'Suggested deletions')}</p>
+                <ul className="space-y-1.5">
+                  {cc.trivial.map((x) => (
+                    <li key={x.id} className="flex items-start gap-2">
+                      <input type="checkbox" className="mt-1" checked={!!ccPickDel[x.id]} onChange={(e) => setCcPickDel((p) => ({ ...p, [x.id]: e.target.checked }))} />
+                      <span className="min-w-0 flex-1 break-words">{x.title}<span className="block text-xs text-muted">{x.why}</span></span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {cc.merges.length > 0 && (
+              <div>
+                <p className="mb-1.5 font-medium">{tr('Đề xuất gộp (tin nhắn được chuyển vào cuộc được giữ)', 'Suggested merges (messages move into the kept chat)')}</p>
+                <ul className="space-y-2">
+                  {cc.merges.map((m, k) => (
+                    <li key={k} className="flex items-start gap-2">
+                      <input type="checkbox" className="mt-1" checked={!!ccPickMerge[k]} onChange={(e) => setCcPickMerge((p) => ({ ...p, [k]: e.target.checked }))} />
+                      <span className="min-w-0 flex-1 break-words">
+                        {tr('Giữ', 'Keep')}: <b>{m.keep.title}</b>
+                        <span className="block text-xs text-muted">{tr('Gộp vào', 'Merge in')}: {m.merge.map((x) => x.title).join(' · ')}</span>
+                        {m.why && <span className="block text-xs text-muted">{m.why}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {(cc.trivial.length > 0 || cc.merges.length > 0) && (
+              <div className="flex gap-2">
+                <button className="btn btn-primary" onClick={applyConvs} disabled={ccBusy}>{tr('Thực hiện mục đã chọn', 'Apply selected')}</button>
+                <button className="btn btn-ghost" onClick={() => setCc(null)}>{tr('Hủy', 'Cancel')}</button>
+              </div>
+            )}
+          </div>
+        )}
+      </Section>
       <Section title={tr('Hồ sơ cá nhân', 'Profile')}>
         <div className="flex flex-wrap items-center gap-5">
           <div className="relative">

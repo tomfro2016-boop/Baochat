@@ -258,3 +258,6 @@ kbd {
   font-size: 11px;
   color: rgb(var(--muted));
 }
+
+/* Chế độ Tập trung */
+html[data-focus='1'] .hide-in-focus { display: none !important; }

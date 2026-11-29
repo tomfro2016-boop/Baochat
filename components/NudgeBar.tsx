@@ -30,7 +30,7 @@ export default function NudgeBar() {
   if (hidden || !data) return null;
   const when = (n: Nudge) => (n.days === 0 ? tr('hôm nay', 'today') : n.days === 1 ? tr('ngày mai', 'tomorrow') : n.days < 0 ? tr(`quá hạn ${-n.days} ngày`, `${-n.days}d overdue`) : tr(`${n.days} ngày nữa`, `in ${n.days}d`));
   return (
-    <div className="flex items-start gap-3 border-b border-line bg-surface px-4 py-2 text-sm">
+    <div className="hide-in-focus flex items-start gap-3 border-b border-line bg-surface px-4 py-2 text-sm">
       <BellRing size={15} strokeWidth={1.5} className="mt-0.5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1 space-y-0.5">
         {data.items.slice(0, 3).map((n) => (

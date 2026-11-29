@@ -47,6 +47,23 @@ function CodeBlock({ children }: { children: any }) {
             {runApp ? 'Ẩn' : 'Chạy thử'}
           </button>
         )}
+        {lang === 'html' && (
+          <button
+            className="mr-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors duration-150 hover:bg-white/10 hover:text-white"
+            onClick={() => {
+              const blob = new Blob([text], { type: 'text/html;charset=utf-8' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = 'trang-web.html';
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+            }}
+          >
+            Tải .html
+          </button>
+        )}
         <button
           className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors duration-150 hover:bg-white/10 hover:text-white"
           onClick={async () => {

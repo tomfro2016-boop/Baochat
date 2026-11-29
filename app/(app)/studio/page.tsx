@@ -111,6 +111,21 @@ function WebsiteEditor({ payload, onChange }: { payload: Payload; onChange: (p: 
             ))}
           </div>
         )}
+        <button
+          className="btn-ghost !py-1.5 text-xs"
+          onClick={() => {
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'trang-web.html';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+          }}
+        >
+          {tr('Tải 1 file .html', 'Download single .html')}
+        </button>
         {payload.summary && <p className="ml-auto hidden max-w-sm truncate text-xs text-muted lg:block">{payload.summary}</p>}
       </div>
 
@@ -464,6 +479,7 @@ export default function StudioPage() {
   const [dirty, setDirty] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [designing, setDesigning] = useState<'design-pdf' | 'cover' | null>(null);
   const [refine, setRefine] = useState('');
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
@@ -575,6 +591,32 @@ export default function StudioPage() {
     window.location.href = `/api/studio/items/${item.id}/download${qs.toString() ? '?' + qs : ''}`;
   };
 
+  // Các bản xuất qua Templated: tải bằng fetch để hiện lỗi cấu hình thay vì mở trang JSON
+  const downloadDesign = async (fmt: 'design-pdf' | 'cover') => {
+    if (!item) return;
+    if (dirty && !(await save())) return;
+    setErr('');
+    setDesigning(fmt);
+    try {
+      const res = await fetch(`/api/studio/items/${item.id}/download?format=${fmt}`);
+      if (!res.ok) {
+        const d = await res.json().catch(() => null);
+        throw new Error(d?.error || d?.message || `Lỗi ${res.status}`);
+      }
+      const blob = await res.blob();
+      const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || (fmt === 'cover' ? 'cover.png' : 'slides.pdf');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDesigning(null);
+    }
+  };
+
   const remove = async (id: string) => {
     if (!confirm(tr('Xóa mục này?', 'Delete this item?'))) return;
     await api(`/api/studio/items/${id}`, { method: 'DELETE' }).catch(() => {});
@@ -601,7 +643,16 @@ export default function StudioPage() {
     );
     if (kind === 'website') return btn(tr('Tải ZIP', 'Download ZIP'));
     if (kind === 'document') return [btn('DOCX', 'docx'), btn('PDF', 'pdf'), btn('TXT', 'txt'), btn('Markdown', 'md')];
-    if (kind === 'presentation') return btn('PowerPoint (.pptx)');
+    if (kind === 'presentation')
+      return [
+        btn('PowerPoint (.pptx)'),
+        <button key="dpdf" className="btn-ghost !py-1.5 text-xs" disabled={designing !== null} onClick={() => downloadDesign('design-pdf')}>
+          {designing === 'design-pdf' ? <Spinner /> : <Download size={14} />} {tr('PDF thiết kế', 'Designed PDF')}
+        </button>,
+        <button key="cover" className="btn-ghost !py-1.5 text-xs" disabled={designing !== null} onClick={() => downloadDesign('cover')}>
+          {designing === 'cover' ? <Spinner /> : <Download size={14} />} {tr('Ảnh bìa', 'Cover image')}
+        </button>,
+      ];
     return [btn('Excel (.xlsx)'), draft?.book?.sheets?.length ? btn(tr('CSV (sheet đầu)', 'CSV (first sheet)'), 'csv', 0) : null];
   };
 

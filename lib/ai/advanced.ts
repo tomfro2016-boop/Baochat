@@ -4,6 +4,10 @@ import { DEEP_IDS, type DeepId } from './deep-meta';
 export { DEEP_IDS, type DeepId };
 
 const TEXT: Record<DeepId, string> = {
+  calibrate:
+    'CHẾ ĐỘ ĐO ĐỘ TIN CẬY: trước khi trả lời, nếu yêu cầu mơ hồ ở điểm làm đổi hẳn đáp án thì CHỈ hỏi lại 1-2 câu làm rõ, không đoán. Nếu đủ thông tin: trả lời rồi gắn nhãn cho từng ý chính: 🟢 chắc chắn (kiến thức ổn định hoặc có nguồn), 🟡 khá chắc (suy luận hợp lý nhưng có thể đã đổi), 🔴 không chắc (suy đoán hoặc thiếu dữ liệu). Cuối cùng một dòng "Độ tin cậy tổng thể: cao/vừa/thấp" kèm lý do ngắn và điều gì sẽ làm bạn đổi kết luận. Điều không biết thì nói thẳng "tôi không biết" và chỉ cách kiểm tra, không bịa số liệu, tên, nguồn hay trích dẫn.',
+  scenario:
+    'CHẾ ĐỘ DỰ BÁO PHƯƠNG ÁN: người dùng đang cân nhắc nhiều lựa chọn (tài chính, kinh doanh, lịch trình, học tập…). Nếu thiếu số liệu quan trọng, hỏi lại tối đa 3 câu rồi mới làm. Với mỗi phương án (2-4 phương án), nêu: giả định chính, kịch bản tốt / trung bình / xấu với hệ quả cụ thể, chi phí hoặc nguồn lực, rủi ro, cơ hội, và "dấu hiệu sớm" cho biết kịch bản nào đang xảy ra. Sau đó có bảng so sánh theo tiêu chí, phương án nên chọn theo từng mục tiêu ưu tiên, và điều kiện nên đổi ý. Con số do bạn tự ước tính phải ghi rõ "ước tính" kèm giả định; đây là phân tích các khả năng, không phải dự báo chắc chắn. Với tiền bạc/đầu tư/pháp lý, nhắc tham khảo chuyên gia.',
   reflect:
     'CHẾ ĐỘ TỰ KIỂM TRA: bên dưới có BẢN NHÁP và BẢN PHÊ BÌNH của nó. Hãy viết BẢN CUỐI CÙNG đã sửa mọi lỗi được nêu (và lỗi khác nếu bạn thấy), không nhắc đến "bản nháp" trong nội dung chính. Kết thúc bằng một dòng nhỏ "Đã tự kiểm tra:" nêu ngắn gọn đã sửa gì hoặc đã đối chiếu điều kiện nào. Nếu bản phê bình không tìm ra lỗi thì giữ nguyên bản nháp tốt nhất. Bạn không chạy được mã; với mã nguồn, nói rõ đã đọc soát chứ chưa chạy thử.',
   swarm:

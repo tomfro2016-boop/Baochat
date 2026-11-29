@@ -9,6 +9,8 @@ const TRIGGER = /(ngắn hơn|dài hơn|chi tiết hơn|ngắn gọn hơn|đừn
  * Chỉ chạy khi tin nhắn có dấu hiệu chứa thông tin cá nhân để tiết kiệm token. Tốn token như mọi lần gọi AI.
  */
 export async function maybeExtractMemories(user: { id: string; isAdmin: boolean }, userText: string, models: ModelRow[]) {
+  // Tự quên có chọn lọc: ghi nhớ tự động quá 180 ngày bị loại bỏ (mục người dùng tự thêm thì giữ)
+  await q("DELETE FROM memories WHERE user_id = $1 AND source = 'auto' AND created_at < now() - interval '180 days'", [user.id]).catch(() => {});
   if (!TRIGGER.test(userText) || userText.length > 2000 || !models.length) return;
   const count = await q1<{ n: number }>('SELECT count(*)::int AS n FROM memories WHERE user_id = $1', [user.id]);
   if ((count?.n ?? 0) >= 100) return;

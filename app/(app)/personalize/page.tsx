@@ -241,6 +241,32 @@ export default function PersonalizePage() {
       setErr(e instanceof Error ? e.message : String(e));
     }
   };
+  const [cleanBusy, setCleanBusy] = useState(false);
+  const [proposals, setProposals] = useState<{ id: string; content: string; why: string }[] | null>(null);
+  const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const cleanup = async () => {
+    setCleanBusy(true);
+    setErr('');
+    try {
+      const r = await api<{ proposals: { id: string; content: string; why: string }[] }>('/api/memories/cleanup', { body: {} });
+      setProposals(r.proposals);
+      setPicked(Object.fromEntries(r.proposals.map((p) => [p.id, true])));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setCleanBusy(false);
+    }
+  };
+  const applyCleanup = async () => {
+    const ids = (proposals ?? []).filter((p) => picked[p.id]).map((p) => p.id);
+    try {
+      await api('/api/memories/cleanup', { body: { delete: ids } });
+      setMemories((m) => (m ?? []).filter((x) => !ids.includes(x.id)));
+      setProposals(null);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+  };
   const [editId, setEditId] = useState<string | null>(null);
   const [editVal, setEditVal] = useState('');
   const saveMemory = async () => {
@@ -497,6 +523,35 @@ export default function PersonalizePage() {
                   <Plus size={16} /> {tr('Thêm', 'Add')}
                 </button>
               </div>
+              {(memories?.length ?? 0) >= 4 && (
+                <div className="mt-3">
+                  <button className="btn btn-ghost !h-8 text-xs" onClick={cleanup} disabled={cleanBusy}>{cleanBusy ? tr('Đang xem xét…', 'Reviewing…') : tr('Dọn dẹp bằng AI (trùng, lỗi thời)', 'Clean up with AI (duplicates, outdated)')}</button>
+                  <p className="mt-1 text-xs text-muted">{tr('Mục tự ghi nhớ quá 180 ngày sẽ tự bị loại; mục bạn tự thêm luôn được giữ.', 'Auto-saved items older than 180 days are dropped automatically; items you added yourself are kept.')}</p>
+                </div>
+              )}
+              {proposals && (
+                <div className="mt-3 rounded-md border border-line p-3 text-sm">
+                  {proposals.length === 0 ? (
+                    <p className="text-muted">{tr('Không có mục nào cần xóa.', 'Nothing to remove.')}</p>
+                  ) : (
+                    <>
+                      <p className="mb-2 font-medium">{tr('AI đề xuất xóa các mục sau (bỏ chọn mục bạn muốn giữ):', 'AI suggests removing these (untick to keep):')}</p>
+                      <ul className="space-y-1.5">
+                        {proposals.map((p) => (
+                          <li key={p.id} className="flex items-start gap-2">
+                            <input type="checkbox" className="mt-1" checked={!!picked[p.id]} onChange={(e) => setPicked((x) => ({ ...x, [p.id]: e.target.checked }))} />
+                            <span className="min-w-0 flex-1 break-words">{p.content}<span className="block text-xs text-muted">{p.why}</span></span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  <div className="mt-3 flex gap-2">
+                    {proposals.length > 0 && <button className="btn btn-primary !h-8 text-xs" onClick={applyCleanup}>{tr('Xóa mục đã chọn', 'Delete selected')}</button>}
+                    <button className="btn btn-ghost !h-8 text-xs" onClick={() => setProposals(null)}>{tr('Đóng', 'Close')}</button>
+                  </div>
+                </div>
+              )}
               {memories === null ? (
                 <div className="flex justify-center py-6 text-muted">
                   <Spinner />

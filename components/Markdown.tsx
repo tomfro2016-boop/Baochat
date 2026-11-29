@@ -10,6 +10,7 @@ import 'katex/dist/katex.min.css';
 import { Check, Copy } from 'lucide-react';
 import ChartBlock, { parseChart } from './ChartBlock';
 import ActionCard, { parseAction } from './ActionCard';
+import HandoffCard, { parseHandoff } from './HandoffCard';
 
 function nodeText(node: any): string {
   if (typeof node === 'string') return node;
@@ -28,6 +29,10 @@ function CodeBlock({ children }: { children: any }) {
   if (lang === 'action') {
     const act = parseAction(text);
     if (act) return <ActionCard action={act} />;
+  }
+  if (lang === 'handoff') {
+    const h = parseHandoff(text);
+    if (h) return <HandoffCard h={h} />;
   }
   if (lang === 'chart') {
     const spec = parseChart(text);

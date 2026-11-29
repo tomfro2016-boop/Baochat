@@ -6,6 +6,7 @@ import { Camera, Check, Moon, Sun, Trash2 } from 'lucide-react';
 import { Avatar, ErrorNote, Field, OkNote, Page, Section, Spinner } from '@/components/ui';
 import { useApp, type Mode } from '@/components/Providers';
 import { api } from '@/lib/client/api';
+import SettingsExtras from '@/components/SettingsExtras';
 
 const ACCENTS = ['#F0A528', '#E8643C', '#D9534F', '#3B82F6', '#06B6D4', '#10B981', '#8B5CF6', '#A8A29E'];
 const MODES: { id: Mode; vi: string; en: string }[] = [
@@ -206,6 +207,7 @@ export default function SettingsPage() {
           </div>
         )}
       </Section>
+      <SettingsExtras />
       <Section title={tr('Hồ sơ cá nhân', 'Profile')}>
         <div className="flex flex-wrap items-center gap-5">
           <div className="relative">

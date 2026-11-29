@@ -6,8 +6,13 @@ import { ErrorNote, Page, Section, Spinner } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { api } from '@/lib/client/api';
 import { fmtNum } from '@/lib/client/util';
+import { cacheGet, cacheSet, enqueue, flushQueue, isOfflineError, queueSize } from '@/lib/client/offline';
+import BirthdayCard from '@/components/BirthdayCard';
 
-type Item = { id: string; kind: string; title: string; note: string; due_date: string; due_time: string | null; repeat: string; done: boolean; next: string };
+type Item = { id: string; kind: string; title: string; note: string; due_date: string; due_time: string | null; repeat: string; weekdays?: number[] | null; done: boolean; next: string };
+const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const RLABEL = (r: string, wd: number[] | null | undefined, tr: (a: string, b: string) => string) =>
+  r === 'yearly' ? tr('hằng năm', 'yearly') : r === 'monthly' ? tr('hằng tháng', 'monthly') : r === 'daily' ? tr('hằng ngày', 'daily') : r === 'weekly' ? tr(`hằng tuần${wd?.length ? ' (' + wd.map((d) => WD[d]).join(', ') + ')' : ''}`, 'weekly') : '';
 type Exp = { id: string; amount: string; category: string; note: string; spent_on: string };
 
 const KINDS: [string, string, string][] = [
@@ -16,6 +21,7 @@ const KINDS: [string, string, string][] = [
   ['commitment', 'Cam kết', 'Commitment'],
   ['due', 'Đến hạn / đóng tiền', 'Due / bill'],
   ['person', 'Ghi chú về người', 'Person note'],
+  ['note', 'Ghi chú đồ vật / vị trí', 'Item / location note'],
 ];
 const CATS = ['Ăn uống', 'Đi lại', 'Mua sắm', 'Hóa đơn', 'Giải trí', 'Sức khỏe', 'Học tập', 'Khác'];
 
@@ -75,7 +81,7 @@ function downloadIcs(it: Item) {
     `UID:${it.id}@baochat`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
     t ? `DTSTART:${d}T${t}` : `DTSTART;VALUE=DATE:${d}`,
-    ...(it.repeat === 'yearly' ? ['RRULE:FREQ=YEARLY'] : it.repeat === 'monthly' ? ['RRULE:FREQ=MONTHLY'] : []),
+    ...(it.repeat === 'yearly' ? ['RRULE:FREQ=YEARLY'] : it.repeat === 'monthly' ? ['RRULE:FREQ=MONTHLY'] : it.repeat === 'daily' ? ['RRULE:FREQ=DAILY'] : it.repeat === 'weekly' ? [`RRULE:FREQ=WEEKLY${it.weekdays?.length ? ';BYDAY=' + it.weekdays.map((d) => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][d]).join(',') : ''}`] : []),
     `SUMMARY:${esc(it.title)}`,
     ...(it.note ? [`DESCRIPTION:${esc(it.note)}`] : []),
     'END:VEVENT', 'END:VCALENDAR',
@@ -145,23 +151,60 @@ export default function LifePage() {
 
   // ---- lịch
   const [items, setItems] = useState<Item[] | null>(null);
-  const [f, setF] = useState({ kind: 'event', title: '', date: today(), time: '', repeat: 'none', note: '' });
+  const [f, setF] = useState<{ kind: string; title: string; date: string; time: string; repeat: string; note: string; wd: number[] }>({ kind: 'event', title: '', date: today(), time: '', repeat: 'none', note: '', wd: [] });
+  const [offlineNote, setOfflineNote] = useState('');
+  const [cardFor, setCardFor] = useState<Item | null>(null);
   const loadItems = useCallback(() => {
-    api<{ items: Item[] }>('/api/life').then((d) => setItems(d.items)).catch((e) => setErr(String(e?.message || e)));
+    api<{ items: Item[] }>('/api/life')
+      .then((d) => {
+        setItems(d.items);
+        cacheSet('life', d.items);
+        setOfflineNote('');
+      })
+      .catch((e) => {
+        const c = cacheGet<Item[]>('life');
+        if (isOfflineError(e) && c) {
+          setItems(c);
+          setOfflineNote('Đang ngoại tuyến: hiển thị bản đã lưu gần nhất. Mục thêm lúc này sẽ tự đồng bộ khi có mạng.');
+        } else setErr(String(e?.message || e));
+      });
   }, []);
+  useEffect(() => {
+    const h = () => {
+      flushQueue().then((n) => {
+        if (n) {
+          loadItems();
+          setOk(`Đã đồng bộ ${n} mục thêm lúc ngoại tuyến.`);
+        }
+      });
+    };
+    h();
+    window.addEventListener('online', h);
+    return () => window.removeEventListener('online', h);
+  }, [loadItems]);
   useEffect(loadItems, [loadItems]);
   const addItem = async () => {
     if (!f.title.trim()) return;
     setErr('');
     try {
-      await api('/api/life', { body: { kind: f.kind, title: f.title.trim(), due_date: f.date, due_time: f.time || null, repeat: f.repeat, note: f.note.trim() } });
+      const payload = { kind: f.kind, title: f.title.trim(), due_date: f.date, due_time: f.time || null, repeat: f.repeat, weekdays: f.repeat === 'weekly' ? f.wd : undefined, note: f.note.trim() };
+      try {
+        await api('/api/life', { body: payload });
+        loadItems();
+      } catch (e) {
+        if (!isOfflineError(e)) throw e;
+        enqueue('/api/life', payload);
+        const tmp: Item = { id: 'q-' + Date.now(), kind: payload.kind, title: payload.title, note: payload.note, due_date: payload.due_date, due_time: payload.due_time, repeat: payload.repeat, weekdays: payload.weekdays ?? null, done: false, next: payload.due_date };
+        setItems((l) => [tmp, ...(l ?? [])]);
+        setOfflineNote(`Đang ngoại tuyến: đã lưu tạm ${queueSize()} mục, sẽ tự đồng bộ khi có mạng.`);
+      }
       setF({ ...f, title: '', note: '', time: '' });
-      loadItems();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     }
   };
   const toggle = async (it: Item) => {
+    if (it.id.startsWith('q-')) return;
     setItems((l) => (l ?? []).map((x) => (x.id === it.id ? { ...x, done: !x.done } : x)));
     await api(`/api/life/${it.id}`, { method: 'PATCH', body: { done: !it.done } }).catch(() => {});
   };
@@ -211,8 +254,17 @@ export default function LifePage() {
         setSpent(d.spent);
         setBudget(d.budget);
         setBudgetIn(d.budget !== null ? String(d.budget) : '');
+        cacheSet('exp_' + month, d);
       })
-      .catch((x) => setErr(String(x?.message || x)));
+      .catch((x) => {
+        const c = cacheGet<{ items: Exp[]; spent: number; budget: number | null }>('exp_' + month);
+        if (isOfflineError(x) && c) {
+          setExps(c.items);
+          setSpent(c.spent);
+          setBudget(c.budget);
+          setBudgetIn(c.budget !== null ? String(c.budget) : '');
+        } else setErr(String(x?.message || x));
+      });
     api<{ spent: number }>(`/api/expenses?month=${prevMonth(month)}`).then((d) => setPrevSpent(d.spent)).catch(() => setPrevSpent(null));
   }, [month]);
   useEffect(() => {
@@ -223,9 +275,18 @@ export default function LifePage() {
     if (!amount) return;
     setErr('');
     try {
-      await api('/api/expenses', { body: { amount, category: e.category, note: e.note.trim(), date: e.date } });
+      const payload = { amount, category: e.category, note: e.note.trim(), date: e.date };
+      try {
+        await api('/api/expenses', { body: payload });
+        loadExp();
+      } catch (x) {
+        if (!isOfflineError(x)) throw x;
+        enqueue('/api/expenses', payload);
+        setExps((l) => [{ id: 'q-' + Date.now(), amount: String(amount), category: e.category, note: e.note.trim(), spent_on: e.date }, ...(l ?? [])]);
+        setSpent((v) => v + amount);
+        setOk(`Đang ngoại tuyến: đã lưu tạm ${queueSize()} khoản, sẽ tự đồng bộ khi có mạng.`);
+      }
       setE({ ...e, amount: '', note: '' });
-      loadExp();
     } catch (x) {
       setErr(x instanceof Error ? x.message : String(x));
     }
@@ -298,11 +359,26 @@ export default function LifePage() {
                 <option value="none">{tr('Không lặp', 'No repeat')}</option>
                 <option value="yearly">{tr('Hằng năm', 'Yearly')}</option>
                 <option value="monthly">{tr('Hằng tháng', 'Monthly')}</option>
+                <option value="weekly">{tr('Hằng tuần (chọn thứ)', 'Weekly (pick days)')}</option>
+                <option value="daily">{tr('Hằng ngày', 'Daily')}</option>
               </select>
+              {f.repeat === 'weekly' && (
+                <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2">
+                  {WD.map((d, i) => (
+                    <button key={d} type="button" className={`h-8 w-9 rounded-md text-xs ${f.wd.includes(i) ? 'bg-primary text-[rgb(var(--on-primary))]' : 'bg-surface2 text-muted hover:text-ink'}`} onClick={() => setF({ ...f, wd: f.wd.includes(i) ? f.wd.filter((x) => x !== i) : [...f.wd, i] })}>{d}</button>
+                  ))}
+                  <span className="text-xs text-muted">{tr('Không chọn thì lặp đúng thứ của ngày bắt đầu', 'None selected = same weekday as the start date')}</span>
+                </div>
+              )}
               <input className="input" placeholder={tr('Ghi chú (sở thích, quà, nội dung…)', 'Note')} maxLength={500} value={f.note} onChange={(x) => setF({ ...f, note: x.target.value })} />
             </div>
             <button className="btn btn-primary mt-3" onClick={addItem}>{tr('Thêm', 'Add')}</button>
           </Section>
+          {typeof Notification !== 'undefined' && Notification.permission === 'default' && (
+            <button className="text-left text-sm text-primary hover:underline" onClick={() => Notification.requestPermission().then(() => setItems((l) => (l ? [...l] : l)))}>{tr('Bật thông báo trình duyệt để được nhắc đúng giờ khi Baochat đang mở', 'Enable browser notifications for timed reminders while the app is open')}</button>
+          )}
+          {offlineNote && <p className="rounded-md border border-line bg-surface2 px-3 py-2 text-sm text-muted">{offlineNote}</p>}
+          {cardFor && <BirthdayCard name={cardFor.title} onClose={() => setCardFor(null)} />}
           <Section title={tr('Sắp tới', 'Upcoming')}>
             {items === null ? <Spinner /> : items.length === 0 ? <p className="text-sm text-muted">{tr('Chưa có mục nào. Bạn cũng có thể nhờ AI: "thêm sinh nhật mẹ ngày 12/3 hằng năm".', 'Nothing yet. You can also ask the AI to add items.')}</p> : (
               <ul className="space-y-2">
@@ -315,10 +391,11 @@ export default function LifePage() {
                         <p className="break-words font-medium">{it.title}</p>
                         <p className="text-xs text-muted">
                           {it.next}{it.due_time ? ` ${it.due_time}` : ''} · {d === 0 ? tr('hôm nay', 'today') : d === 1 ? tr('ngày mai', 'tomorrow') : d < 0 ? tr(`quá hạn ${-d} ngày`, `${-d}d overdue`) : tr(`${d} ngày nữa`, `in ${d}d`)}
-                          {it.repeat !== 'none' && ` · ${it.repeat === 'yearly' ? tr('hằng năm', 'yearly') : tr('hằng tháng', 'monthly')}`} · {tr(KINDS.find((k) => k[0] === it.kind)?.[1] ?? '', KINDS.find((k) => k[0] === it.kind)?.[2] ?? '')}
+                          {it.repeat !== 'none' && ` · ${RLABEL(it.repeat, it.weekdays, tr)}`} · {tr(KINDS.find((k) => k[0] === it.kind)?.[1] ?? '', KINDS.find((k) => k[0] === it.kind)?.[2] ?? '')}
                         </p>
                         {it.note && <p className="break-words text-xs text-muted">{it.note}</p>}
                       </div>
+                      {it.kind === 'birthday' && <button className="shrink-0 text-xs text-primary hover:underline" onClick={() => setCardFor(it)}>{tr('Thiệp', 'Card')}</button>}
                       <button className="shrink-0 text-muted hover:text-ink" onClick={() => downloadIcs(it)} title={tr('Tải .ics để thêm vào Google/Apple Calendar', 'Download .ics for your calendar app')} aria-label=".ics"><CalendarPlus size={15} /></button>
                       <button className="shrink-0 text-muted hover:text-danger" onClick={() => delItem(it.id)} aria-label={tr('Xóa', 'Delete')}><Trash2 size={15} /></button>
                     </li>
@@ -329,7 +406,7 @@ export default function LifePage() {
           </Section>
           <Section title={tr('Chia sẻ lịch cho bạn bè', 'Share your calendar')} hint={tr('Tạo liên kết chỉ đọc, luôn cập nhật theo Sổ tay. Ghi chú về người thân không bao giờ được chia sẻ.', 'Read-only link that stays up to date. Person notes are never shared.')}>
             <div className="flex flex-wrap gap-3 text-sm">
-              {KINDS.filter((k) => k[0] !== 'person').map((k) => (
+              {KINDS.filter((k) => k[0] !== 'person' && k[0] !== 'note').map((k) => (
                 <label key={k[0]} className="flex items-center gap-1.5"><input type="checkbox" checked={shKinds.includes(k[0])} onChange={(x) => setShKinds((l) => (x.target.checked ? [...l, k[0]] : l.filter((y) => y !== k[0])))} /> {tr(k[1], k[2])}</label>
               ))}
               <label className="flex items-center gap-1.5 text-muted"><input type="checkbox" checked={shNotes} onChange={(x) => setShNotes(x.target.checked)} /> {tr('Kèm ghi chú', 'Include notes')}</label>

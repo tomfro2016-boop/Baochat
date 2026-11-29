@@ -1,5 +1,7 @@
 // Service worker của Baochat: mở nhanh hơn và hiện trang ngoại tuyến khi mất mạng.
-const VERSION = 'bc-v1';
+const VERSION = 'bc-v2';
+// Các trang được lưu để mở khi ngoại tuyến (nội dung dữ liệu vẫn lấy từ bộ nhớ trên thiết bị, không nằm trong HTML)
+const OFFLINE_PAGES = ['/life'];
 const PRECACHE = ['/offline.html', '/logo.png', '/icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -38,6 +40,16 @@ self.addEventListener('fetch', (e) => {
 
   // Trang: luôn lấy từ mạng; mất mạng thì hiện trang ngoại tuyến
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).catch(() => caches.match('/offline.html')));
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && OFFLINE_PAGES.includes(url.pathname)) {
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put(url.pathname, copy));
+          }
+          return res;
+        })
+        .catch(() => (OFFLINE_PAGES.includes(url.pathname) ? caches.match(url.pathname) : null).then((hit) => hit || caches.match('/offline.html'))),
+    );
   }
 });

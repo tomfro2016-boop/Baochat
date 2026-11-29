@@ -14,7 +14,7 @@ const CATS = ['Ăn uống', 'Đi lại', 'Mua sắm', 'Hóa đơn', 'Giải trí
 const body = z.object({ question: z.string().trim().min(2).max(300) });
 
 const sysPrompt = (today: string) =>
-  `Hôm nay là ${today}. Chuyển câu hỏi của người dùng về Sổ tay (chi tiêu hoặc lịch/sinh nhật/cam kết) thành MỘT đối tượng JSON, không giải thích: {"target":"expenses"|"events","metric":"sum"|"count"|"list","keyword":chuỗi ngắn hoặc null,"category":một trong ${JSON.stringify(CATS)} hoặc null,"from":"YYYY-MM-DD" hoặc null,"to":"YYYY-MM-DD" hoặc null}. Quy ước: "tháng này" = từ ngày 1 đến cuối tháng hiện tại; "tháng trước", "tuần này", "hôm qua"... tính từ hôm nay; không nói thời gian thì from và to là null. Hỏi "bao nhiêu tiền/xài/chi" -> target expenses, metric sum. Hỏi "bao nhiêu lần/khoản" -> count. Hỏi sắp tới có gì, sinh nhật, lịch hẹn -> target events, metric list. keyword là từ khóa nội dung (ví dụ "cà phê", "xăng"), bỏ từ thừa.`;
+  `Hôm nay là ${today}. Chuyển câu hỏi của người dùng về Sổ tay (chi tiêu hoặc lịch/sinh nhật/cam kết) thành MỘT đối tượng JSON, không giải thích: {"target":"expenses"|"events"|"notes","metric":"sum"|"count"|"list","keyword":chuỗi ngắn hoặc null,"category":một trong ${JSON.stringify(CATS)} hoặc null,"from":"YYYY-MM-DD" hoặc null,"to":"YYYY-MM-DD" hoặc null}. Quy ước: "tháng này" = từ ngày 1 đến cuối tháng hiện tại; "tháng trước", "tuần này", "hôm qua"... tính từ hôm nay; không nói thời gian thì from và to là null. Hỏi "bao nhiêu tiền/xài/chi" -> target expenses, metric sum. Hỏi "bao nhiêu lần/khoản" -> count. Hỏi đồ vật để ở đâu, tìm đồ, "tôi cất ... ở đâu" -> target notes, keyword là tên đồ vật. Hỏi sắp tới có gì, sinh nhật, lịch hẹn -> target events, metric list. keyword là từ khóa nội dung (ví dụ "cà phê", "xăng"), bỏ từ thừa.`;
 
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
 
@@ -45,10 +45,16 @@ export const POST = handler(async (req) => {
   const keyword: string | null = typeof f.keyword === 'string' && f.keyword.trim() ? f.keyword.trim().slice(0, 40) : null;
   const range = from || to ? ` (${from ?? '…'} → ${to ?? '…'})` : '';
 
+  if (f.target === 'notes') {
+    const kw = (keyword ?? '').toLowerCase();
+    const rows = (await loadLife(u.id)).filter((x) => x.kind === 'note' && (!kw || (x.title + ' ' + x.note).toLowerCase().includes(kw))).slice(0, 10);
+    return json({ kind: 'notes', answer: rows.length ? `Tìm thấy ${rows.length} ghi chú${keyword ? ` về "${keyword}"` : ''}:` : `Không có ghi chú nào${keyword ? ` về "${keyword}"` : ''}. Hãy thêm ghi chú dạng "Chìa khóa xe: ngăn kéo bàn" để lần sau tìm được.`, rows: rows.map((x) => ({ title: x.note ? `${x.title}: ${x.note}` : x.title, date: x.due_date })) });
+  }
+
   if (f.target === 'events') {
     const kw = keyword?.toLowerCase();
     const rows = (await loadLife(u.id))
-      .filter((x) => (x.repeat !== 'none' || !x.done) && (!from || x.next >= from) && (!to || x.next <= to) && (!kw || (x.title + ' ' + x.note).toLowerCase().includes(kw)))
+      .filter((x) => x.kind !== 'note' && (x.repeat !== 'none' || !x.done) && (!from || x.next >= from) && (!to || x.next <= to) && (!kw || (x.title + ' ' + x.note).toLowerCase().includes(kw)))
       .filter((x) => daysBetween(today, x.next) >= (from ? -3650 : -7))
       .slice(0, 15);
     return json({ kind: 'events', answer: rows.length ? `Tìm thấy ${rows.length} mục${range}:` : `Không có mục nào khớp${range}.`, rows: rows.map((x) => ({ title: x.title, date: x.next, time: x.due_time })) });

@@ -104,12 +104,28 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const data = await api<Me>('/api/me');
+      try {
+        localStorage.setItem('bc_me_cache', JSON.stringify(data));
+      } catch {}
       setMe(data);
       setLangState(data.user.uiLang);
       setThemeState(data.user.theme);
       setAccentState(data.user.accent);
-    } catch {
-      setMe(null);
+    } catch (e) {
+      // Mất mạng (không phải bị đăng xuất): dùng bản hồ sơ đã lưu để vẫn mở được Sổ tay
+      const offline = typeof navigator !== 'undefined' && (!navigator.onLine || (e as { status?: number })?.status === undefined);
+      let cached: Me | null = null;
+      if (offline) {
+        try {
+          cached = JSON.parse(localStorage.getItem('bc_me_cache') || 'null');
+        } catch {}
+      }
+      if (cached) {
+        setMe(cached);
+        setLangState(cached.user.uiLang);
+        setThemeState(cached.user.theme);
+        setAccentState(cached.user.accent);
+      } else setMe(null);
     } finally {
       setLoading(false);
     }

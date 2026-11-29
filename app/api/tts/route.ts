@@ -11,7 +11,14 @@ const schema = z.object({
   text: z.string().min(1).max(1200),
   lang: z.enum(['vi', 'en']).default('vi'),
   mode: z.enum(['serious', 'casual', 'funny', 'playful']).default('casual'),
+  voice: z.enum(['female', 'male']).default('female'),
+  speed: z.enum(['slow', 'normal', 'fast']).default('normal'),
 });
+
+// Giọng nam/nữ: nam = Puck/Charon/Orus/Fenrir; nữ = Kore/Zephyr/Leda (theo tính cách)
+const VOICE_MALE: Record<string, string> = { serious: 'Charon', casual: 'Orus', funny: 'Puck', playful: 'Fenrir' };
+const PACE_VI: Record<string, string> = { slow: ', đọc CHẬM rãi, ngắt nghỉ dài', normal: '', fast: ', đọc NHANH gọn, ít ngắt nghỉ' };
+const PACE_EN: Record<string, string> = { slow: ', reading slowly with longer pauses', normal: '', fast: ', reading briskly with short pauses' };
 
 // Giọng và phong cách theo tính cách chat
 const VOICE: Record<string, string> = { serious: 'Kore', casual: 'Zephyr', funny: 'Puck', playful: 'Leda' };
@@ -55,7 +62,9 @@ export const POST = handler(async (req) => {
 
   const lang: 'vi' | 'en' = b.lang === 'en' ? 'en' : 'vi';
   const mode: string = b.mode ?? 'casual';
-  const style = (lang === 'vi' ? STYLE_VI : STYLE_EN)[mode] ?? (lang === 'vi' ? STYLE_VI : STYLE_EN).casual;
+  const speed: string = b.speed ?? 'normal';
+  const male = b.voice === 'male';
+  const style = ((lang === 'vi' ? STYLE_VI : STYLE_EN)[mode] ?? (lang === 'vi' ? STYLE_VI : STYLE_EN).casual) + ((lang === 'vi' ? PACE_VI : PACE_EN)[speed] ?? '');
   const prompt =
     lang === 'vi'
       ? `Hãy đọc đoạn văn sau bằng tiếng Việt chuẩn, phát âm rõ dấu, ${style}. Biểu cảm theo nội dung: vui khi tin vui, trầm khi nghiêm túc, tò mò khi là câu hỏi. Chỉ đọc đoạn văn, không đọc lại chỉ dẫn này:\n\n${b.text}`
@@ -74,7 +83,7 @@ export const POST = handler(async (req) => {
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             responseModalities: ['AUDIO'],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE[mode] ?? 'Zephyr' } } },
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: (male ? VOICE_MALE[mode] : VOICE[mode]) ?? 'Zephyr' } } },
           },
         }),
         signal: ctl.signal,

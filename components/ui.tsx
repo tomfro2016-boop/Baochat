@@ -4,14 +4,20 @@ import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useApp } from './Providers';
 import { fmtCountdown } from '@/lib/client/util';
+import { useAppName } from '@/lib/client/useAppName';
 
 /** Logo tạm thời do chủ dự án cung cấp (public/logo.png). */
+function LogoText() {
+  const name = useAppName();
+  return <span className="text-base font-medium">{name}</span>;
+}
+
 export function Logo({ size = 32, withText = true }: { size?: number; withText?: boolean }) {
   return (
     <span className="group inline-flex items-center gap-2">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo.png" alt="" width={size} height={size} className="shrink-0 transition-transform duration-200 group-hover:-rotate-6" style={{ width: size, height: size }} />
-      {withText && <span className="text-base font-medium">Baochat</span>}
+      {withText && <LogoText />}
     </span>
   );
 }

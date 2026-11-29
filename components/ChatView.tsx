@@ -37,6 +37,10 @@ import {
 } from 'lucide-react';
 import Markdown from './Markdown';
 import Canvas from './Canvas';
+import VoiceMenu from './VoiceMenu';
+import PromptTools from './PromptTools';
+import { getVoicePrefs, SPEED_RATE } from '@/lib/client/prefs';
+import { useAppName } from '@/lib/client/useAppName';
 import DotField from './fx/DotField';
 import { PRESETS } from '@/lib/ai/presets';
 import { DEEP_META } from '@/lib/ai/deep-meta';
@@ -279,6 +283,7 @@ export default function ChatView() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
   const taRef = useRef<HTMLTextAreaElement>(null);
+  const appName = useAppName();
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const modeInit = useRef(false);
@@ -570,9 +575,13 @@ export default function ChatView() {
   };
 
   // Đọc to câu trả lời: chọn giọng đúng ngôn ngữ, đọc từng câu để không bị ngắt giữa chừng
-  const pickVoice = (tag: string) => {
+  const pickVoice = (tag: string, gender: 'female' | 'male' = 'female') => {
     const pre = tag.slice(0, 2).toLowerCase();
-    const list = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(pre));
+    const all = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(pre));
+    // Đoán giới tính theo tên giọng (Edge: HoaiMy nữ, NamMinh nam; Windows: An, Linh...)
+    const maleRe = /namminh|nam\b|male(?!.*female)|david|mark|james|guy|daniel|george/i;
+    const byGender = all.filter((v) => (gender === 'male' ? maleRe.test(v.name) : !maleRe.test(v.name)));
+    const list = byGender.length ? byGender : all;
     return (
       list.find((v) => /natural|online/i.test(v.name)) ||
       list.find((v) => /google/i.test(v.name)) ||
@@ -596,7 +605,8 @@ export default function ChatView() {
     }
     window.speechSynthesis.cancel();
     const tag = lang === 'vi' ? 'vi-VN' : 'en-US';
-    const voice = pickVoice(tag);
+    const vp = getVoicePrefs();
+    const voice = pickVoice(tag, vp.voice);
     if (!voice) {
       alert(
         lang === 'vi'
@@ -618,7 +628,7 @@ export default function ChatView() {
       const u = new SpeechSynthesisUtterance(c);
       u.voice = voice;
       u.lang = voice.lang;
-      u.rate = 0.95;
+      u.rate = SPEED_RATE[vp.speed];
       if (i === chunks.length - 1) u.onend = () => setSpeakingId(null);
       u.onerror = () => setSpeakingId(null);
       window.speechSynthesis.speak(u);
@@ -666,7 +676,7 @@ export default function ChatView() {
     setSpeakingId(m.id);
     let fellBack = false;
     const fetchChunk = async (text: string) => {
-      const res = await fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang, mode }), signal: undefined });
+      const res = await fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang, mode, ...getVoicePrefs() }), signal: undefined });
       if (!res.ok) throw new Error(String(res.status));
       return res.blob();
     };
@@ -710,10 +720,10 @@ export default function ChatView() {
 
   // Tải cuộc trò chuyện về dạng Markdown
   const exportMd = () => {
-    const title = (msgs.find((m) => m.role === 'user')?.content || 'Baochat').slice(0, 60).replace(/\s+/g, ' ');
+    const title = (msgs.find((m) => m.role === 'user')?.content || appName).slice(0, 60).replace(/\s+/g, ' ');
     const body = msgs
       .filter((m) => m.content)
-      .map((m) => `## ${m.role === 'user' ? me?.user.displayName || 'Bạn' : 'Baochat'}\n\n${m.content}`)
+      .map((m) => `## ${m.role === 'user' ? me?.user.displayName || 'Bạn' : appName}\n\n${m.content}`)
       .join('\n\n---\n\n');
     const blob = new Blob([`# ${title}\n\n${body}\n`], { type: 'text/markdown;charset=utf-8' });
     const a = document.createElement('a');
@@ -1010,6 +1020,7 @@ export default function ChatView() {
                           <button className={`icon-btn !h-8 !w-8 ${speakingId === m.id ? '!text-primary' : ''}`} onClick={() => speak(m)} title={tr('Đọc to', 'Read aloud')} aria-label={tr('Đọc to', 'Read aloud')}>
                             <Volume2 size={15} strokeWidth={1.5} />
                           </button>
+                          <VoiceMenu />
                           {!m.id.startsWith('tmp-') && (
                             <>
                               <button className={`icon-btn !h-8 !w-8 ${m.rating === 1 ? '!text-ok' : ''}`} onClick={() => rate(m, 1)} title={tr('Câu trả lời tốt', 'Good answer')} aria-label="Like">
@@ -1098,7 +1109,7 @@ export default function ChatView() {
                   uploadFiles(files);
                 }
               }}
-              placeholder={outOfTokens ? tr('Đang chờ reset token…', 'Waiting for token reset…') : tr('Nhắn cho Baochat', 'Message Baochat')}
+              placeholder={outOfTokens ? tr('Đang chờ reset token…', 'Waiting for token reset…') : tr(`Nhắn cho ${appName}`, `Message ${appName}`)}
               disabled={outOfTokens}
               maxLength={30000}
               className="block max-h-[220px] w-full resize-none bg-transparent px-4 pb-1 pt-3.5 text-[15px] leading-6 outline-none placeholder:text-muted disabled:opacity-60"
@@ -1132,6 +1143,17 @@ export default function ChatView() {
               <button className="icon-btn" onClick={() => fileRef.current?.click()} title={tr('Đính kèm tệp, hình ảnh, video', 'Attach files, images, video')} aria-label={tr('Đính kèm', 'Attach')}>
                 <Paperclip size={16} strokeWidth={1.5} />
               </button>
+              <PromptTools
+                input={input}
+                onInsert={(t) => {
+                  setInput(t);
+                  taRef.current?.focus();
+                }}
+                onTranslateImage={() => {
+                  setInput((cur) => cur.trim() || tr('Dịch toàn bộ chữ trong ảnh này sang tiếng Việt. Giữ nguyên bố cục, liệt kê theo từng khối chữ; chữ nào không đọc rõ thì ghi [không rõ].', 'Translate all text in this image into English. Keep the layout, list it block by block; mark unreadable text as [unclear].'));
+                  fileRef.current?.click();
+                }}
+              />
               <button className={`icon-btn ${listening ? '!text-danger' : ''}`} onClick={toggleMic} title={listening ? tr('Dừng nói', 'Stop dictation') : tr('Nhập bằng giọng nói', 'Voice input')} aria-label={tr('Nhập bằng giọng nói', 'Voice input')} aria-pressed={listening}>
                 <Mic size={16} strokeWidth={1.5} />
               </button>
@@ -1177,7 +1199,7 @@ export default function ChatView() {
               </div>
             </div>
           </div>
-          <p className="text-center font-mono text-[11px] text-muted">{tr('Baochat có thể sai, hãy kiểm tra thông tin quan trọng', 'Baochat can be wrong, check important information')}</p>
+          <p className="text-center font-mono text-[11px] text-muted">{tr(`${appName} có thể sai, hãy kiểm tra thông tin quan trọng`, `${appName} can be wrong, check important information`)}</p>
         </div>
       </div>
 

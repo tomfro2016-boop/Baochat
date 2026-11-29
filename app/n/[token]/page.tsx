@@ -40,7 +40,7 @@ export default async function SharedLife({ params }: { params: Promise<{ token: 
                 <p className="font-medium">{r.title}</p>
                 <p className="text-xs text-muted">
                   {r.next}{r.due_time ? ` ${r.due_time}` : ''} · {d === 0 ? 'hôm nay' : d === 1 ? 'ngày mai' : `${d} ngày nữa`} · {KIND[r.kind]}
-                  {r.repeat === 'yearly' ? ' · hằng năm' : r.repeat === 'monthly' ? ' · hằng tháng' : ''}
+                  {({ yearly: ' · hằng năm', monthly: ' · hằng tháng', daily: ' · hằng ngày', weekly: ' · hằng tuần' } as Record<string, string>)[r.repeat] ?? ''}
                 </p>
                 {s.include_notes && r.note && <p className="mt-1 break-words text-xs text-muted">{r.note}</p>}
               </li>

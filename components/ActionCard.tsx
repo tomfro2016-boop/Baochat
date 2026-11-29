@@ -34,8 +34,8 @@ export function parseAction(text: string): Action | null {
         return {
           type: 'add_event', title: o.title.trim().slice(0, 120), date: o.date,
           time: typeof o.time === 'string' && /^\d{2}:\d{2}$/.test(o.time) ? o.time : null,
-          kind: ['event', 'birthday', 'commitment', 'due', 'person'].includes(o.kind) ? o.kind : 'event',
-          repeat: ['none', 'yearly', 'monthly'].includes(o.repeat) ? o.repeat : 'none',
+          kind: ['event', 'birthday', 'commitment', 'due', 'person', 'note'].includes(o.kind) ? o.kind : 'event',
+          repeat: ['none', 'yearly', 'monthly', 'daily', 'weekly'].includes(o.repeat) ? o.repeat : 'none',
           note: typeof o.note === 'string' ? o.note.slice(0, 300) : '',
         };
       }
@@ -74,7 +74,7 @@ export default function ActionCard({ action }: { action: Action }) {
       case 'mode': return tr(`Đổi giọng điệu: ${action.value}`, `Set tone: ${action.value}`);
       case 'preset': return action.value === 'none' ? tr('Về trợ lý chung', 'Back to general assistant') : tr(`Đổi vai trò: ${action.value}`, `Set role: ${action.value}`);
       case 'new_chat': return tr('Mở cuộc trò chuyện mới', 'Start a new chat');
-      case 'add_event': return tr(`Thêm vào Sổ tay: ${action.title} — ${action.date}${action.time ? ' ' + action.time : ''}${action.repeat === 'yearly' ? ' (hằng năm)' : action.repeat === 'monthly' ? ' (hằng tháng)' : ''}`, `Add to Notebook: ${action.title} — ${action.date}${action.time ? ' ' + action.time : ''}`);
+      case 'add_event': return tr(`Thêm vào Sổ tay: ${action.title} — ${action.date}${action.time ? ' ' + action.time : ''}${({ yearly: ' (hằng năm)', monthly: ' (hằng tháng)', daily: ' (hằng ngày)', weekly: ' (hằng tuần)' } as Record<string, string>)[action.repeat] ?? ''}`, `Add to Notebook: ${action.title} — ${action.date}${action.time ? ' ' + action.time : ''}`);
       case 'add_expense': return tr(`Ghi chi tiêu: ${action.amount.toLocaleString('vi-VN')}đ — ${action.category}${action.note ? ' (' + action.note + ')' : ''}`, `Log expense: ${action.amount.toLocaleString('vi-VN')} VND — ${action.category}`);
       case 'remember': return tr(`Ghi nhớ: "${action.content}"`, `Remember: "${action.content}"`);
     }

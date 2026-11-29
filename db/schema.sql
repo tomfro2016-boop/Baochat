@@ -275,12 +275,13 @@ CREATE TABLE IF NOT EXISTS assistant_files (
 CREATE TABLE IF NOT EXISTS life_items (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind        text NOT NULL DEFAULT 'event' CHECK (kind IN ('event','birthday','commitment','due','person')),
+  kind        text NOT NULL DEFAULT 'event' CHECK (kind IN ('event','birthday','commitment','due','person','note')),
   title       text NOT NULL,
   note        text NOT NULL DEFAULT '',
   due_date    date NOT NULL,
   due_time    text,
-  repeat      text NOT NULL DEFAULT 'none' CHECK (repeat IN ('none','yearly','monthly')),
+  repeat      text NOT NULL DEFAULT 'none' CHECK (repeat IN ('none','yearly','monthly','daily','weekly')),
+  weekdays    smallint[],
   done        boolean NOT NULL DEFAULT false,
   created_at  timestamptz NOT NULL DEFAULT now()
 );
@@ -309,4 +310,11 @@ CREATE TABLE IF NOT EXISTS life_shares (
   kinds          text[] NOT NULL DEFAULT '{event}',
   include_notes  boolean NOT NULL DEFAULT false,
   created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+-- Chế độ Học bài (phụ huynh bật, PIN để tắt)
+CREATE TABLE IF NOT EXISTS study_mode (
+  user_id  uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  enabled  boolean NOT NULL DEFAULT false,
+  pin_hash text NOT NULL
 );

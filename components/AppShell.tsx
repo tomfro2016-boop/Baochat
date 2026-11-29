@@ -9,6 +9,7 @@ import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
 import NudgeBar from './NudgeBar';
+import ReminderWatcher from './ReminderWatcher';
 import FocusMode from './FocusMode';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
@@ -273,7 +274,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </button>
           <Logo size={26} />
         </header>
-        <main className="flex min-h-0 flex-1 flex-col"><NudgeBar /><div className="min-h-0 flex-1">{children}</div></main>
+        <main className="flex min-h-0 flex-1 flex-col"><ReminderWatcher /><NudgeBar /><div className="min-h-0 flex-1">{children}</div></main>
       </div>
       <CommandPalette />
       <FocusMode />

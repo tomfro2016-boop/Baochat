@@ -13,6 +13,20 @@ function htmlFrom(doc: string): string | null {
   return null;
 }
 
+// Nhận biết dữ liệu bảng (CSV/TSV) để xem dưới dạng bảng
+function tableMd(doc: string): string | null {
+  const lines = doc.trim().split('\n').filter((l) => l.trim());
+  if (lines.length < 2 || lines.length > 500) return null;
+  for (const d of ['\t', ',']) {
+    const n = lines[0].split(d).length;
+    if (n >= 2 && lines.slice(0, 5).every((l) => l.split(d).length === n)) {
+      const row = (l: string) => '| ' + l.split(d).map((c) => c.trim().replace(/\|/g, '/')).join(' | ') + ' |';
+      return [row(lines[0]), '|' + ' --- |'.repeat(n), ...lines.slice(1).map(row)].join('\n');
+    }
+  }
+  return null;
+}
+
 export default function Canvas({ initial, onClose }: { initial: string; onClose: () => void }) {
   const { tr } = useApp();
   const [doc, setDoc] = useState(initial);
@@ -24,6 +38,7 @@ export default function Canvas({ initial, onClose }: { initial: string; onClose:
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
   const taRef = useRef<HTMLTextAreaElement>(null);
   const html = useMemo(() => htmlFrom(doc), [doc]);
+  const table = useMemo(() => (html ? null : tableMd(doc)), [doc, html]);
   const hasSel = sel.b > sel.a;
 
   const push = (next: string) => {
@@ -72,7 +87,7 @@ export default function Canvas({ initial, onClose }: { initial: string; onClose:
           <PenLine size={14} strokeWidth={1.5} /> {tr('Soạn', 'Edit')}
         </button>
         <button className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs ${tab === 'preview' ? 'bg-surface2 text-ink' : 'text-muted hover:text-ink'}`} onClick={() => setTab('preview')}>
-          <Eye size={14} strokeWidth={1.5} /> {html ? tr('Chạy thử', 'Run') : tr('Xem', 'Preview')}
+          <Eye size={14} strokeWidth={1.5} /> {html ? tr('Chạy thử', 'Run') : table ? tr('Bảng', 'Table') : tr('Xem', 'Preview')}
         </button>
         <div className="ml-auto flex items-center gap-1">
           <button className="icon-btn" disabled={!hist.length} onClick={() => { setDoc(hist[hist.length - 1]); setHist((h) => h.slice(0, -1)); }} title={tr('Hoàn tác', 'Undo')} aria-label={tr('Hoàn tác', 'Undo')}>
@@ -104,7 +119,7 @@ export default function Canvas({ initial, onClose }: { initial: string; onClose:
           <iframe title="preview" sandbox="allow-scripts" srcDoc={html} className="h-full min-h-[400px] w-full bg-white" />
         ) : (
           <div className="p-4">
-            <Markdown>{doc}</Markdown>
+            <Markdown>{table ?? doc}</Markdown>
           </div>
         )}
       </div>

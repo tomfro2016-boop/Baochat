@@ -4,6 +4,8 @@ import { DEEP_IDS, type DeepId } from './deep-meta';
 export { DEEP_IDS, type DeepId };
 
 const TEXT: Record<DeepId, string> = {
+  reflect:
+    'CHẾ ĐỘ TỰ KIỂM TRA: bên dưới có BẢN NHÁP và BẢN PHÊ BÌNH của nó. Hãy viết BẢN CUỐI CÙNG đã sửa mọi lỗi được nêu (và lỗi khác nếu bạn thấy), không nhắc đến "bản nháp" trong nội dung chính. Kết thúc bằng một dòng nhỏ "Đã tự kiểm tra:" nêu ngắn gọn đã sửa gì hoặc đã đối chiếu điều kiện nào. Nếu bản phê bình không tìm ra lỗi thì giữ nguyên bản nháp tốt nhất. Bạn không chạy được mã; với mã nguồn, nói rõ đã đọc soát chứ chưa chạy thử.',
   swarm:
     'CHẾ ĐỘ NHÓM CHUYÊN GIA: bên dưới là báo cáo của nhiều chuyên gia đã làm việc song song cho mục tiêu của người dùng. Hãy tổng hợp thành MỘT kế hoạch thống nhất: tóm tắt mục tiêu; kết luận chính của từng chuyên gia (ngắn gọn); chỗ các chuyên gia mâu thuẫn hoặc thiếu dữ liệu và cách xử lý; kế hoạch hành động theo giai đoạn (việc, người/nguồn lực, thời hạn gợi ý); rủi ro chính; 3 việc nên làm ngay trong tuần này. Không bịa số liệu: con số nào là ước tính phải ghi rõ "ước tính".',
   premortem:
@@ -86,3 +88,7 @@ export function parseSwarm(text: string): { role: string; task: string }[] {
 
 export const swarmAgentPrompt = (role: string, task: string) =>
   `Bạn là ${role} trong một nhóm chuyên gia. Nhiệm vụ riêng của bạn: ${task}\nTrả lời tối đa 250 từ, cụ thể và thực tế, nêu rõ giả định; con số chỉ là ước tính nếu không có dữ liệu, không bịa nguồn. Chỉ viết phần việc của bạn.`;
+
+export const DRAFT_PROMPT = 'Hãy trả lời yêu cầu của người dùng đầy đủ nhất có thể như bình thường.';
+export const CRITIC_PROMPT =
+  'Bạn là người phản biện khắt khe. Cho yêu cầu của người dùng và một BẢN NHÁP trả lời, hãy liệt kê tối đa 6 lỗi hoặc thiếu sót cụ thể: sai sự thật, sai phép tính (tính lại từng bước), sai logic, bỏ sót điều kiện đề bài, lỗi cú pháp hoặc trường hợp biên trong mã, thiếu một phần của yêu cầu. Với mỗi lỗi, nêu cách sửa. Nếu không có lỗi nào, chỉ viết "Không thấy lỗi". Không viết lại cả câu trả lời.';

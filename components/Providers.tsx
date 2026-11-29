@@ -85,6 +85,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   // Khôi phục tuỳ chọn tạm thời (trang chưa đăng nhập)
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator && window.location.protocol === 'https:') {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }, []);
+  useEffect(() => {
     try {
       const l = localStorage.getItem('bc_lang') as Lang | null;
       const t = localStorage.getItem('bc_theme') as 'dark' | 'light' | null;

@@ -9,7 +9,7 @@ import { listAvailableModels, orderModels, streamWithFallback, completeWithFallb
 import { buildSystemPrompt, type Mode } from '@/lib/ai/prompt';
 import { PRESET_IDS } from '@/lib/ai/presets';
 import { searchAndRead } from '@/lib/search';
-import { DEEP_IDS, deepText, PLAN_PROMPT, parsePlan, gatherSources, SWARM_PLAN_PROMPT, parseSwarm, swarmAgentPrompt } from '@/lib/ai/advanced';
+import { DEEP_IDS, deepText, PLAN_PROMPT, parsePlan, gatherSources, SWARM_PLAN_PROMPT, parseSwarm, swarmAgentPrompt, CRITIC_PROMPT } from '@/lib/ai/advanced';
 import { isImage } from '@/lib/files';
 import { env } from '@/lib/env';
 import { maybeExtractMemories } from '@/lib/ai/memory';
@@ -249,6 +249,19 @@ export const POST = handler(async (req) => {
         } catch (e) {
           await logError('swarm', e instanceof Error ? e.message : String(e));
         }
+      } else if (deep === 'reflect') {
+        try {
+          send({ type: 'notice', message: 'Tự kiểm tra: đang viết bản nháp…' });
+          const draft = await completeWithFallback(models, [{ role: 'system', content: buildSystemPrompt({ mode, profile, memories, uiLang: user.ui_lang, userName: user.display_name, withSearch: false, preset: b.preset ?? null, customRole: customRow?.instructions ?? null, clientTime: b.clientTime ?? null }) }, ...chatMsgs], { maxTokens: 2500, temperature: 0.4, signal: req.signal });
+          send({ type: 'notice', message: 'Tự kiểm tra: đang soát lỗi và đối chiếu điều kiện…' });
+          const critic = await completeWithFallback(models, [{ role: 'system', content: CRITIC_PROMPT }, { role: 'user', content: `YÊU CẦU CỦA NGƯỜI DÙNG:\n${userText.slice(0, 6000)}\n\nBẢN NHÁP:\n${draft.text.slice(0, 12000)}` }], { maxTokens: 900, temperature: 0.2, signal: req.signal });
+          swarmContext = `BẢN NHÁP:\n${draft.text.slice(0, 12000)}\n\nBẢN PHÊ BÌNH:\n${critic.text.trim().slice(0, 3000)}`;
+          const spent = (draft.usage.input || 0) + (draft.usage.output || 0) + (critic.usage.input || 0) + (critic.usage.output || 0);
+          if (spent > 0) await chargeTokens(user, spent * (draft.model?.multiplier ?? 1), { reason: 'chat', model: draft.model?.id }).catch(() => null);
+          send({ type: 'notice', message: 'Tự kiểm tra: đang viết bản cuối đã sửa…' });
+        } catch (e) {
+          await logError('reflect', e instanceof Error ? e.message : String(e));
+        }
       } else if (b.search || deep === 'verify') {
         try {
           const query = userText.slice(0, 300) || 'tìm kiếm';
@@ -272,7 +285,7 @@ export const POST = handler(async (req) => {
         searchContext,
         preset: b.preset ?? null,
         customRole,
-        extra: deepText(deep) + (swarmContext ? `\n\nBÁO CÁO CỦA CÁC CHUYÊN GIA:\n${swarmContext}` : ''),
+        extra: deepText(deep) + (swarmContext ? `\n\n${deep === 'reflect' ? '' : 'BÁO CÁO CỦA CÁC CHUYÊN GIA:\n'}${swarmContext}` : ''),
         clientTime: b.clientTime ?? null,
       });
       const full: ChatMsg[] = [{ role: 'system', content: system }, ...chatMsgs];

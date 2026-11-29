@@ -45,6 +45,7 @@ import Scramble from './fx/Scramble';
 import { useSpotlight } from './fx/useSpotlight';
 import { Countdown, ErrorNote, Spinner } from './ui';
 import { useApp, type Mode } from './Providers';
+import { localAnswer } from '@/lib/client/local';
 import { api, ApiErr, streamChat, type SseEvent } from '@/lib/client/api';
 import { fmtNum } from '@/lib/client/util';
 
@@ -417,6 +418,22 @@ export default function ChatView() {
       const content = (opts.content ?? '').trim();
       const atts = opts.attachments ?? [];
 
+      // Trả lời tức thì trên thiết bị (giờ, ngày, phép tính đơn giản): không cần mạng, không tốn token, không lưu vào lịch sử
+      if (action === 'send' && !atts.length) {
+        const local = localAnswer(content, lang);
+        if (local) {
+          const u1 = tmpId();
+          const a1 = tmpId();
+          setMsgs((cur) => [...cur, { id: u1, k: u1, role: 'user', content, attachments: [], sources: [] }, { id: a1, k: a1, role: 'assistant', content: local, attachments: [], sources: [] }]);
+          setNotice(tr('Trả lời ngay trên thiết bị, không dùng token và không lưu vào lịch sử.', 'Answered on your device: no tokens used, not saved to history.'));
+          return;
+        }
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          setError(tr('Bạn đang ngoại tuyến. Chỉ hỏi giờ, ngày và phép tính đơn giản là trả lời được lúc này.', 'You are offline. Only time, date and simple math work right now.'));
+          return;
+        }
+      }
+
       // cập nhật giao diện ngay (lạc quan) rồi đồng bộ id thật từ server
       const asstTmp = tmpId();
       const userTmp: string | null = action === 'regenerate' ? null : tmpId(); // sinh id ngoài updater (StrictMode gọi updater 2 lần)
@@ -511,7 +528,7 @@ export default function ChatView() {
         if (realConv) bumpConvs();
       }
     },
-    [busy, convId, search, mode, modelId, preset, deep, router, bumpConvs, patchTokens, refresh],
+    [busy, convId, search, mode, modelId, preset, deep, lang, tr, router, bumpConvs, patchTokens, refresh],
   );
 
   const send = () => {
@@ -736,8 +753,20 @@ export default function ChatView() {
     run('edit', { content: text, attachments: orig.attachments, editMessageId: orig.id });
   };
 
+  const [fbFor, setFbFor] = useState<string | null>(null);
+  const FB: { vi: string; en: string; mem: string | null }[] = [
+    { vi: 'Quá dài', en: 'Too long', mem: 'Thích câu trả lời ngắn gọn, đi thẳng vào vấn đề' },
+    { vi: 'Quá ngắn', en: 'Too short', mem: 'Thích câu trả lời chi tiết, đầy đủ hơn' },
+    { vi: 'Sai giọng điệu', en: 'Wrong tone', mem: 'Muốn giọng điệu trả lời tự nhiên, bớt khuôn mẫu' },
+    { vi: 'Sai nội dung', en: 'Wrong content', mem: null },
+  ];
+  const sendFeedback = async (mem: string | null) => {
+    setFbFor(null);
+    if (mem && me?.user.memoryEnabled) await api('/api/memories', { body: { content: mem } }).catch(() => {});
+  };
   const rate = async (m: Msg, value: 1 | -1) => {
     const next = m.rating === value ? null : value;
+    setFbFor(next === -1 ? m.id : null);
     setMsgs((cur) => cur.map((x) => (x.id === m.id ? { ...x, rating: next } : x)));
     try {
       await api(`/api/messages/${m.id}`, { method: 'PATCH', body: { rating: next } });
@@ -989,6 +1018,13 @@ export default function ChatView() {
                                 <ThumbsDown size={15} strokeWidth={1.5} />
                               </button>
                             </>
+                          )}
+                          {fbFor === m.id && (
+                            <span className="ml-1 flex flex-wrap items-center gap-1 text-xs">
+                              {FB.map((f) => (
+                                <button key={f.vi} className="chip hover:text-ink" onClick={() => sendFeedback(f.mem)}>{tr(f.vi, f.en)}</button>
+                              ))}
+                            </span>
                           )}
                           {i === lastAsstIdx && !busy && (
                             <button className="icon-btn !h-8 !w-8" onClick={() => run('regenerate')} disabled={outOfTokens} title={tr('Tạo lại', 'Regenerate')} aria-label={tr('Tạo lại', 'Regenerate')}>

@@ -4,10 +4,11 @@ import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Coins, LogOut, Menu, Moon, Pencil, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Sun, Trash2, Wand2, X } from 'lucide-react';
+import { BookOpen, Check, Coins, LogOut, Menu, Moon, Pencil, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Sun, Trash2, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
+import NudgeBar from './NudgeBar';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 import { timeAgo } from '@/lib/client/util';
@@ -57,6 +58,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
   const nav = [
     { href: '/studio', icon: Wand2, label: 'Studio' },
+    { href: '/life', icon: BookOpen, label: tr('Sổ tay', 'Notebook') },
     { href: '/personalize', icon: SlidersHorizontal, label: tr('Cá nhân hóa', 'Personalize') },
     { href: '/tokens', icon: Coins, label: tr('Token', 'Tokens') },
     { href: '/settings', icon: Settings, label: tr('Cài đặt', 'Settings') },
@@ -270,7 +272,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </button>
           <Logo size={26} />
         </header>
-        <main className="min-h-0 flex-1">{children}</main>
+        <main className="flex min-h-0 flex-1 flex-col"><NudgeBar /><div className="min-h-0 flex-1">{children}</div></main>
       </div>
       <CommandPalette />
     </div>

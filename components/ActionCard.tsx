@@ -12,7 +12,9 @@ export type Action =
   | { type: 'mode'; value: 'serious' | 'casual' | 'funny' | 'playful' }
   | { type: 'preset'; value: string }
   | { type: 'new_chat' }
-  | { type: 'remember'; content: string };
+  | { type: 'remember'; content: string }
+  | { type: 'add_event'; title: string; date: string; time: string | null; kind: string; repeat: string; note: string }
+  | { type: 'add_expense'; amount: number; category: string; note: string; date: string | null };
 
 const PRESET_OK = ['tutor', 'writer', 'novelist', 'coach', 'translator', 'coder', 'planner', 'analyst', 'none'];
 
@@ -26,6 +28,23 @@ export function parseAction(text: string): Action | null {
       case 'mode': return ['serious', 'casual', 'funny', 'playful'].includes(o.value) ? { type: 'mode', value: o.value } : null;
       case 'preset': return PRESET_OK.includes(o.value) ? { type: 'preset', value: o.value } : null;
       case 'new_chat': return { type: 'new_chat' };
+      case 'add_event': {
+        const okDate = typeof o.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date) && !Number.isNaN(Date.parse(o.date));
+        if (typeof o.title !== 'string' || !o.title.trim() || !okDate) return null;
+        return {
+          type: 'add_event', title: o.title.trim().slice(0, 120), date: o.date,
+          time: typeof o.time === 'string' && /^\d{2}:\d{2}$/.test(o.time) ? o.time : null,
+          kind: ['event', 'birthday', 'commitment', 'due', 'person'].includes(o.kind) ? o.kind : 'event',
+          repeat: ['none', 'yearly', 'monthly'].includes(o.repeat) ? o.repeat : 'none',
+          note: typeof o.note === 'string' ? o.note.slice(0, 300) : '',
+        };
+      }
+      case 'add_expense': {
+        const amount = Math.round(Number(o.amount));
+        if (!Number.isFinite(amount) || amount <= 0) return null;
+        const okDate = typeof o.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date) && !Number.isNaN(Date.parse(o.date));
+        return { type: 'add_expense', amount, category: typeof o.category === 'string' && o.category.trim() ? o.category.trim().slice(0, 30) : 'Khác', note: typeof o.note === 'string' ? o.note.slice(0, 200) : '', date: okDate ? o.date : null };
+      }
       case 'remember': return typeof o.content === 'string' && o.content.trim().length >= 3 ? { type: 'remember', content: o.content.trim().slice(0, 150) } : null;
     }
   } catch {
@@ -55,6 +74,8 @@ export default function ActionCard({ action }: { action: Action }) {
       case 'mode': return tr(`Đổi giọng điệu: ${action.value}`, `Set tone: ${action.value}`);
       case 'preset': return action.value === 'none' ? tr('Về trợ lý chung', 'Back to general assistant') : tr(`Đổi vai trò: ${action.value}`, `Set role: ${action.value}`);
       case 'new_chat': return tr('Mở cuộc trò chuyện mới', 'Start a new chat');
+      case 'add_event': return tr(`Thêm vào Sổ tay: ${action.title} — ${action.date}${action.time ? ' ' + action.time : ''}${action.repeat === 'yearly' ? ' (hằng năm)' : action.repeat === 'monthly' ? ' (hằng tháng)' : ''}`, `Add to Notebook: ${action.title} — ${action.date}${action.time ? ' ' + action.time : ''}`);
+      case 'add_expense': return tr(`Ghi chi tiêu: ${action.amount.toLocaleString('vi-VN')}đ — ${action.category}${action.note ? ' (' + action.note + ')' : ''}`, `Log expense: ${action.amount.toLocaleString('vi-VN')} VND — ${action.category}`);
       case 'remember': return tr(`Ghi nhớ: "${action.content}"`, `Remember: "${action.content}"`);
     }
   })();
@@ -68,6 +89,8 @@ export default function ActionCard({ action }: { action: Action }) {
         case 'mode':
         case 'preset': window.dispatchEvent(new CustomEvent('bc-action', { detail: { type: action.type, value: action.value } })); break;
         case 'new_chat': router.push('/'); break;
+        case 'add_event': await api('/api/life', { body: { title: action.title, due_date: action.date, due_time: action.time, kind: action.kind, repeat: action.repeat, note: action.note } }); break;
+        case 'add_expense': await api('/api/expenses', { body: { amount: action.amount, category: action.category, note: action.note, date: action.date ?? undefined } }); break;
         case 'remember': await api('/api/memories', { body: { content: action.content } }); break;
       }
       setDone(true);

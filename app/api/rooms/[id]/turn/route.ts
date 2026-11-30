@@ -57,8 +57,11 @@ export const POST = handler(async (req, ctx) => {
       `Chỉ viết lời của ${agent.name}, không thêm tiền tố tên.`;
     const transcript = recent.length ? recent.map((m) => `[${m.author}]: ${m.content}`).join('\n') : '(chưa có ai nói gì, hãy mở đầu cuộc tranh luận về chủ đề)';
     const user = `${transcript}\n\nĐến lượt bạn (${agent.name}) nói.`;
-    const r = await completeWithFallback(models, [{ role: 'system', content: system }, { role: 'user', content: user }], { maxTokens: 300, temperature: 0.9, signal: req.signal });
-    let text = r.text.trim().replace(new RegExp(`^\\[?${agent.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]?\\s*[:：]\\s*`, 'i'), '').slice(0, 900);
+    // Model "suy nghĩ" có thể dùng hết ngân sách token cho phần nghĩ và trả về chuỗi rỗng, nên cho ngân sách rộng và thử lại 1 lần
+    const msgs = [{ role: 'system' as const, content: system }, { role: 'user' as const, content: user }];
+    let r = await completeWithFallback(models, msgs, { maxTokens: 2000, temperature: 0.9, signal: req.signal });
+    if (!r.text.trim()) r = await completeWithFallback(models, msgs, { maxTokens: 4000, temperature: 0.9, signal: req.signal });
+    const text = r.text.trim().replace(new RegExp(`^\\[?${agent.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]?\\s*[:：]\\s*`, 'i'), '').slice(0, 900);
     if (!text) throw new ApiError(502, 'AI không trả lời, thử lại');
     const row = await q1(
       `INSERT INTO room_messages (room_id, kind, agent_id, author, content) VALUES ($1,'agent',$2,$3,$4)

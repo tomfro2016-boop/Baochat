@@ -4,7 +4,8 @@ import { env, isAdminEmail } from '@/lib/env';
 import { exchangeCode } from '@/lib/google';
 import { q, q1 } from '@/lib/db';
 import { createUser } from '@/lib/accounts';
-import { createSession } from '@/lib/session';
+import { createSession, getSessionUserRow } from '@/lib/session';
+import { migrateGuest } from '@/lib/guest';
 import { getSettings } from '@/lib/settings';
 import { logActivity, logError } from '@/lib/log';
 import { clientIp } from '@/lib/http';
@@ -63,6 +64,9 @@ export async function GET(req: Request) {
     if (user.role !== desired) await q('UPDATE users SET role = $2 WHERE id = $1', [user.id, desired]);
     if (shouldBeAdmin) await logActivity(user.id, 'admin_login', {}, ip);
 
+    // Đang là Khách: chuyển chat/ghi chú sang tài khoản thật để lưu vĩnh viễn
+    const prev = await getSessionUserRow().catch(() => null);
+    if (prev?.is_guest && prev.id !== user.id) await migrateGuest(prev.id, user.id);
     await createSession(user.id, req);
     await logActivity(user.id, 'login', { method: 'google' }, ip);
     return go('/');

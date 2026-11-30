@@ -25,6 +25,7 @@ export type User = {
   default_mode: 'serious' | 'casual' | 'funny' | 'playful';
   memory_enabled: boolean;
   use_history: boolean;
+  is_guest: boolean;
   created_at: string;
   last_seen_at: string;
   /** Được tính ở server tại mỗi request - KHÔNG tin cột role một mình. */
@@ -82,6 +83,7 @@ export function publicUser(u: User) {
     displayName: u.display_name,
     avatarUrl: u.avatar_file_id ? `/api/avatar/${u.id}?v=${u.avatar_file_id}` : null,
     isAdmin: u.isAdmin,
+    isGuest: !!u.is_guest,
     hasPassword: !!u.password_hash,
     hasGoogle: !!u.google_sub,
     uiLang: u.ui_lang,

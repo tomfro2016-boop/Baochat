@@ -17,6 +17,18 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [guestBusy, setGuestBusy] = useState(false);
+  async function asGuest() {
+    setGuestBusy(true);
+    setError('');
+    try {
+      await api('/api/auth/guest', { body: {} });
+      window.location.href = '/';
+    } catch (err: any) {
+      setError(err.message);
+      setGuestBusy(false);
+    }
+  }
 
   const errMap: Record<string, string> = {
     google_not_configured: tr('Đăng nhập Google chưa được cấu hình trên máy chủ.', 'Google sign-in is not configured on the server.'),
@@ -57,6 +69,10 @@ function LoginForm() {
     >
       <ErrorNote>{error || (urlErr ? errMap[urlErr] || urlErr : '')}</ErrorNote>
       <GoogleButton label={tr('Tiếp tục với Google', 'Continue with Google')} />
+      <button type="button" className="btn-ghost mt-2 w-full" onClick={asGuest} disabled={guestBusy}>
+        {guestBusy && <Spinner />} {tr('Tiếp tục với tư cách Khách', 'Continue as Guest')}
+      </button>
+      <p className="mt-1 text-center text-xs text-muted">{tr('Dùng thử tối đa 1.000.000 token, không cần tài khoản.', 'Try up to 1,000,000 tokens, no account needed.')}</p>
       <Divider text={tr('hoặc', 'or')} />
       <form onSubmit={submit} className="space-y-4">
         <div>

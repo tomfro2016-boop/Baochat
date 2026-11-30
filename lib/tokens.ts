@@ -34,7 +34,7 @@ export async function applyResetIfDue<T extends { id: string; isAdmin?: boolean 
         SET token_balance = GREATEST(token_balance, token_quota), -- giữ phần token được tặng (nếu nhiều hơn hạn mức)
             token_used_cycle = 0,
             token_reset_at = now() + make_interval(secs => $2)
-      WHERE id = $1 AND token_reset_at <= now()
+      WHERE id = $1 AND token_reset_at <= now() AND NOT is_guest
       RETURNING token_balance, token_quota`,
     [user.id, secs],
   );

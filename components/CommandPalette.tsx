@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Coins, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Wand2, type LucideIcon } from 'lucide-react';
+import { BookOpen, Coins, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 
@@ -46,6 +46,7 @@ export default function CommandPalette() {
       { id: 'new', label: tr('Cuộc trò chuyện mới', 'New chat'), icon: Plus, href: '/' },
       { id: 'studio', label: 'Studio', icon: Wand2, href: '/studio' },
       { id: 'life', label: tr('Sổ tay', 'Notebook'), icon: BookOpen, href: '/life' },
+      { id: 'rooms', label: tr('Phòng AI', 'AI rooms'), icon: Users, href: '/rooms' },
       { id: 'personalize', label: tr('Cá nhân hóa', 'Personalize'), icon: SlidersHorizontal, href: '/personalize' },
       { id: 'tokens', label: tr('Token', 'Tokens'), icon: Coins, href: '/tokens' },
       { id: 'settings', label: tr('Cài đặt', 'Settings'), icon: Settings, href: '/settings' },

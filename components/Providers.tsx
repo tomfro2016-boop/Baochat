@@ -26,6 +26,7 @@ export type Me = {
     displayName: string;
     avatarUrl: string | null;
     isAdmin: boolean;
+    isGuest: boolean;
     hasPassword: boolean;
     hasGoogle: boolean;
     uiLang: Lang;

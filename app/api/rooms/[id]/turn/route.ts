@@ -3,7 +3,7 @@ import { handler, json, parseBody, ApiError } from '@/lib/http';
 import { q, q1 } from '@/lib/db';
 import { requireVerifiedUser } from '@/lib/auth';
 import { rateLimit } from '@/lib/ratelimit';
-import { listAvailableModels, orderModels, completeWithFallback } from '@/lib/ai/providers';
+import { listAvailableModels, orderModels, streamWithFallback } from '@/lib/ai/providers';
 import { chargeTokens, estimateTokens, applyResetIfDue, loadFreshUserTokens } from '@/lib/tokens';
 import { roomAccess } from '@/lib/rooms';
 
@@ -28,9 +28,9 @@ export const POST = handler(async (req, ctx) => {
     const t = await loadFreshUserTokens(u.id);
     if (!t || t.token_balance <= 0) throw new ApiError(402, 'Bạn đã hết token, không thể cho AI nói tiếp');
   }
-  const agents = await q<Ag>('SELECT id, name, persona, position FROM room_agents WHERE room_id = $1 ORDER BY position', [id]);
+  const [agents, allModels] = await Promise.all([q<Ag>('SELECT id, name, persona, position FROM room_agents WHERE room_id = $1 ORDER BY position', [id]), listAvailableModels()]);
   if (agents.length < 1) throw new ApiError(400, 'Phòng chưa có AI nào');
-  const models = orderModels(await listAvailableModels(), null, false);
+  const models = orderModels(allModels, null, false);
   if (!models.length) throw new ApiError(400, 'Chưa có model nào được bật.');
 
   const lock = await q1<{ id: string }>(
@@ -38,8 +38,9 @@ export const POST = handler(async (req, ctx) => {
     [id],
   );
   if (!lock) throw new ApiError(409, 'AI đang phát biểu, đợi một chút');
+  let streamed = false;
   try {
-    const recent = (await q<Msg>(`SELECT * FROM (SELECT kind, agent_id, author, content, seq FROM room_messages WHERE room_id = $1 AND kind <> 'system' ORDER BY seq DESC LIMIT 24) t ORDER BY seq`, [id]));
+    const recent = (await q<Msg>(`SELECT * FROM (SELECT kind, agent_id, author, content, seq FROM room_messages WHERE room_id = $1 AND kind <> 'system' ORDER BY seq DESC LIMIT 16) t ORDER BY seq`, [id]));
     let agent = agents.find((a) => a.id === b.agentId);
     if (!agent) {
       const lastAgent = [...recent].reverse().find((m) => m.kind === 'agent');
@@ -57,24 +58,59 @@ export const POST = handler(async (req, ctx) => {
       `Chỉ viết lời của ${agent.name}, không thêm tiền tố tên.`;
     const transcript = recent.length ? recent.map((m) => `[${m.author}]: ${m.content}`).join('\n') : '(chưa có ai nói gì, hãy mở đầu cuộc tranh luận về chủ đề)';
     const user = `${transcript}\n\nĐến lượt bạn (${agent.name}) nói.`;
-    // Model "suy nghĩ" có thể dùng hết ngân sách token cho phần nghĩ và trả về chuỗi rỗng, nên cho ngân sách rộng và thử lại 1 lần
     const msgs = [{ role: 'system' as const, content: system }, { role: 'user' as const, content: user }];
-    let r = await completeWithFallback(models, msgs, { maxTokens: 2000, temperature: 0.9, signal: req.signal });
-    if (!r.text.trim()) r = await completeWithFallback(models, msgs, { maxTokens: 4000, temperature: 0.9, signal: req.signal });
-    const text = r.text.trim().replace(new RegExp(`^\\[?${agent.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]?\\s*[:：]\\s*`, 'i'), '').slice(0, 900);
-    if (!text) throw new ApiError(502, 'AI không trả lời, thử lại');
-    const row = await q1(
-      `INSERT INTO room_messages (room_id, kind, agent_id, author, content) VALUES ($1,'agent',$2,$3,$4)
-       RETURNING seq::int AS seq, kind, user_id, agent_id, author, content, created_at`,
-      [id, agent.id, agent.name, text],
-    );
-    try {
-      await chargeTokens(u, ((r.usage.input || estimateTokens(system + user)) + (r.usage.output || estimateTokens(text))) * (r.model?.multiplier ?? 1), { reason: 'chat', model: r.model?.id });
-    } catch {
-      /* không chặn kết quả */
-    }
-    return json({ message: row });
+    const nameRe = new RegExp(`^\\[?${agent.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]?\\s*[:：]\\s*`, 'i');
+    const ag = agent as Ag;
+    const enc = new TextEncoder();
+    // Phát chữ trực tiếp cho người bấm (nhanh hơn cảm nhận); người khác thấy khi tin được lưu.
+    const stream = new ReadableStream({
+      async start(controller) {
+        const send = (t: string) => controller.enqueue(enc.encode(t));
+        let text = '';
+        try {
+          for (const budget of [1500, 4000]) {
+            text = '';
+            let usage = { input: 0, output: 0 };
+            let model: any = null;
+            for await (const ev of streamWithFallback(models, msgs, { maxTokens: budget, temperature: 0.9, signal: req.signal })) {
+              if (ev.model) {
+                if (model && model.id !== ev.model.id) text = '';
+                model = ev.model;
+              }
+              if (ev.delta) {
+                text += ev.delta;
+                if (text.length <= 900) send(ev.delta);
+              }
+              if (ev.usage) usage = ev.usage;
+            }
+            if (text.trim()) {
+              const clean = text.trim().replace(nameRe, '').slice(0, 900);
+              const row = await q1(
+                `INSERT INTO room_messages (room_id, kind, agent_id, author, content) VALUES ($1,'agent',$2,$3,$4)
+                 RETURNING seq::int AS seq, kind, user_id, agent_id, author, content, created_at`,
+                [id, ag.id, ag.name, clean],
+              );
+              try {
+                await chargeTokens(u, ((usage.input || estimateTokens(system + user)) + (usage.output || estimateTokens(clean))) * (model?.multiplier ?? 1), { reason: 'chat', model: model?.id });
+              } catch {
+                /* không chặn kết quả */
+              }
+              send('\u0001' + JSON.stringify({ message: row }));
+              return;
+            }
+          }
+          send('\u0002AI không trả lời, thử lại');
+        } catch (e) {
+          send('\u0002' + (e instanceof Error ? e.message : 'Lỗi').slice(0, 200));
+        } finally {
+          await q('UPDATE rooms SET turn_lock_until = NULL WHERE id = $1', [id]).catch(() => {});
+          controller.close();
+        }
+      },
+    });
+    streamed = true;
+    return new Response(stream, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
   } finally {
-    await q('UPDATE rooms SET turn_lock_until = NULL WHERE id = $1', [id]).catch(() => {});
+    if (!streamed) await q('UPDATE rooms SET turn_lock_until = NULL WHERE id = $1', [id]).catch(() => {});
   }
 });

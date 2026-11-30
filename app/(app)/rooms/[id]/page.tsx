@@ -23,6 +23,7 @@ export default function RoomPage() {
   const [err, setErr] = useState('');
   const [auto, setAuto] = useState(false);
   const [thinking, setThinking] = useState(false);
+  const [live, setLive] = useState<{ author: string; text: string } | null>(null);
   const [edit, setEdit] = useState(false);
   const [eTitle, setETitle] = useState('');
   const [eTopic, setETopic] = useState('');
@@ -58,12 +59,12 @@ export default function RoomPage() {
     poll();
     const iv = setInterval(() => {
       if (!document.hidden) poll();
-    }, 2500);
+    }, 1500);
     return () => clearInterval(iv);
   }, [poll]);
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [msgs.length]);
+  }, [msgs.length, live?.text]);
 
   const colorOf = (m: Msg) => {
     const i = d?.agents.findIndex((a) => a.id === m.agent_id) ?? -1;
@@ -83,11 +84,34 @@ export default function RoomPage() {
   };
   const turn = async (): Promise<boolean> => {
     try {
-      await api(`/api/rooms/${id}/turn`, { body: {} });
-      await poll();
+      const res = await fetch(`/api/rooms/${id}/turn`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      if (!res.ok || !res.body) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(j.error || `Lỗi ${res.status}`);
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      setLive({ author: '', text: '' });
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const cut = buf.search(/[\u0001\u0002]/);
+        setLive({ author: '', text: cut >= 0 ? buf.slice(0, cut) : buf });
+      }
+      setLive(null);
+      const cut = buf.search(/[\u0001\u0002]/);
+      if (cut >= 0 && buf[cut] === '\u0002') throw new Error(buf.slice(cut + 1));
+      if (cut >= 0) {
+        const m = JSON.parse(buf.slice(cut + 1)).message as Msg;
+        last.current = Math.max(last.current, m.seq);
+        setMsgs((l) => (l.some((x) => x.seq === m.seq) ? l : [...l, m]));
+      }
       refresh();
       return true;
     } catch (e) {
+      setLive(null);
       setErr(e instanceof Error ? e.message : String(e));
       return false;
     }
@@ -148,7 +172,8 @@ export default function RoomPage() {
               </div>
             ),
           )}
-          {(thinking || auto) && <p className="flex items-center gap-2 text-xs text-muted"><Spinner /> {tr('AI đang soạn câu trả lời…', 'An AI is typing…')}</p>}
+          {live && live.text && <div className="max-w-[85%] rounded-lg border border-line bg-surface px-3 py-2 text-sm opacity-90"><p className="whitespace-pre-wrap break-words">{live.text}</p></div>}
+          {(thinking || auto) && !live?.text && <p className="flex items-center gap-2 text-xs text-muted"><Spinner /> {tr('AI đang soạn câu trả lời…', 'An AI is typing…')}</p>}
           <div ref={endRef} />
         </div>
         {err && <p className="px-4 pb-1 text-sm text-danger">{err}</p>}

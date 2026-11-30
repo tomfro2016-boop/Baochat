@@ -4,13 +4,14 @@ import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Check, Coins, LogOut, Menu, Moon, Pencil, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { BookOpen, Check, Coins, HeartPulse, LogOut, Menu, Moon, Pencil, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
 import NudgeBar from './NudgeBar';
 import ReminderWatcher from './ReminderWatcher';
 import GuestBar from './GuestBar';
+import HabitWatcher from './HabitWatcher';
 import FocusMode from './FocusMode';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
@@ -62,6 +63,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const nav = [
     { href: '/studio', icon: Wand2, label: 'Studio' },
     { href: '/life', icon: BookOpen, label: tr('Sổ tay', 'Notebook') },
+    { href: '/care', icon: HeartPulse, label: tr('Tiện ích', 'Toolkit') },
     { href: '/rooms', icon: Users, label: tr('Phòng AI', 'AI rooms') },
     { href: '/personalize', icon: SlidersHorizontal, label: tr('Cá nhân hóa', 'Personalize') },
     { href: '/tokens', icon: Coins, label: tr('Token', 'Tokens') },
@@ -276,7 +278,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </button>
           <Logo size={26} />
         </header>
-        <main className="flex min-h-0 flex-1 flex-col"><GuestBar /><ReminderWatcher /><NudgeBar /><div className="min-h-0 flex-1">{children}</div></main>
+        <main className="flex min-h-0 flex-1 flex-col"><GuestBar /><HabitWatcher /><ReminderWatcher /><NudgeBar /><div className="min-h-0 flex-1">{children}</div></main>
       </div>
       <CommandPalette />
       <FocusMode />

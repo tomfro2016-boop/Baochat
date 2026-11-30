@@ -15,9 +15,16 @@ export const GET = handler(async (req) => {
     return json({ items: list });
   }
   const items = (await loadLife(u.id))
-    .filter((r) => r.kind !== 'note' && (r.repeat !== 'none' || !r.done) && daysBetween(today, r.next) <= 3 && daysBetween(today, r.next) >= -3)
+    .filter((r) => r.kind !== 'note' && r.kind !== 'person' && (r.repeat !== 'none' || !r.done) && daysBetween(today, r.next) <= 3 && daysBetween(today, r.next) >= -3)
     .slice(0, 6)
     .map((r) => ({ id: r.id, title: r.title, kind: r.kind, next: r.next, time: r.due_time, days: daysBetween(today, r.next) }));
+  // Quan hệ: người đã hơn 30 ngày chưa liên lạc (ngày liên lạc gần nhất lưu ở due_date của mục "person")
+  const cold = (await loadLife(u.id))
+    .filter((r) => r.kind === 'person' && !r.done && daysBetween(r.due_date, today) >= 30)
+    .sort((a, b) => a.due_date.localeCompare(b.due_date))
+    .slice(0, 2)
+    .map((r) => ({ id: r.id, title: `Lâu chưa liên lạc với ${r.title} (${daysBetween(r.due_date, today)} ngày)`, kind: 'person', next: today, time: null, days: 0 }));
+  items.push(...cold);
   const { spent, budget } = await monthSpend(u.id);
   return json({ items, budget: budget !== null && budget > 0 && spent / budget >= 0.8 ? { spent, monthly: budget } : null });
 });

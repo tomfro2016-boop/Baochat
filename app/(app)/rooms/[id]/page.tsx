@@ -127,6 +127,14 @@ export default function RoomPage() {
     setAuto(false);
   };
 
+  const exportTxt = () => {
+    const t = `${d?.room.title ?? ''}\n${d?.room.topic ?? ''}\n\n` + msgs.map((m) => `[${m.author}${m.kind === 'agent' ? ' (AI)' : ''}] ${m.content}`).join('\n\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain;charset=utf-8' }));
+    a.download = 'phong-ai.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
   const owner = d?.role === 'owner';
   const link = d?.shareToken ? `${typeof window !== 'undefined' ? window.location.origin : ''}/r/${d.shareToken}` : '';
   const share = async (enable: boolean) => {
@@ -162,7 +170,7 @@ export default function RoomPage() {
           {msgs.length === 0 && <p className="text-sm text-muted">{tr('Chưa có tin nhắn. Bấm "Cho AI nói tiếp" hoặc "Bắt đầu cãi" để mở màn.', 'No messages yet. Press "Next AI turn" or "Start the debate".')}</p>}
           {msgs.map((m) =>
             m.kind === 'system' ? (
-              <p key={m.seq} className="text-center text-xs text-muted">{m.content}</p>
+              <p key={m.seq} className="whitespace-pre-wrap rounded-md bg-surface2 px-3 py-2 text-center text-xs text-muted">{m.content}</p>
             ) : (
               <div key={m.seq} className={`flex ${m.kind === 'user' && m.user_id === d.me ? 'justify-end' : ''}`}>
                 <div className="max-w-[85%] rounded-lg border border-line bg-surface px-3 py-2 text-sm" style={m.kind === 'agent' ? { borderLeft: `3px solid ${colorOf(m)}` } : undefined}>
@@ -185,6 +193,8 @@ export default function RoomPage() {
             ) : (
               <button className="btn btn-primary !text-xs" disabled={thinking} onClick={() => run(6)}><Play size={13} /> {tr('Bắt đầu cãi (6 lượt)', 'Start debate (6 turns)')}</button>
             )}
+            <button className="btn btn-ghost !text-xs" disabled={auto || thinking} onClick={() => api(`/api/rooms/${id}/summary`, { body: {} }).then(() => { poll(); refresh(); }).catch((e) => setErr(String(e?.message || e)))}>{tr('Trọng tài tóm tắt', 'Referee summary')}</button>
+            <button className="btn btn-ghost !text-xs" disabled={msgs.length === 0} onClick={exportTxt}>{tr('Tải cuộc trò chuyện', 'Download chat')}</button>
             <span className="self-center text-[11px] text-muted">{tr('Token tính cho người bấm.', 'Tokens are charged to whoever presses.')}</span>
           </div>
           <div className="flex gap-2">

@@ -23,7 +23,7 @@ export const GET = handler(async (req) => {
     .filter((r) => r.kind === 'person' && !r.done && daysBetween(r.due_date, today) >= 30)
     .sort((a, b) => a.due_date.localeCompare(b.due_date))
     .slice(0, 2)
-    .map((r) => ({ id: r.id, title: `Lâu chưa liên lạc với ${r.title} (${daysBetween(r.due_date, today)} ngày)`, kind: 'person', next: today, time: null, days: 0 }));
+    .map((r) => ({ id: r.id, title: `Lâu chưa liên lạc với ${r.title} (${daysBetween(r.due_date, today)} ngày)`, kind: 'person' as const, next: today, time: null as string | null, days: 0 }));
   items.push(...cold);
   const { spent, budget } = await monthSpend(u.id);
   return json({ items, budget: budget !== null && budget > 0 && spent / budget >= 0.8 ? { spent, monthly: budget } : null });

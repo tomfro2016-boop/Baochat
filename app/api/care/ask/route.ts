@@ -12,7 +12,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 const body = z.object({
-  action: z.enum(['scan', 'brain', 'digest', 'brief', 'energy']),
+  action: z.enum(['scan', 'brain', 'digest', 'brief', 'energy', 'daily', 'decide', 'journal', 'flashcards']),
   text: z.string().trim().max(8000).default(''),
   goals: z.string().trim().max(500).optional(),
   name: z.string().trim().max(80).optional(),
@@ -36,6 +36,14 @@ const SYS: Record<string, string> = {
   brief:
     'Bạn soạn "thẻ chuẩn bị trước cuộc gặp" gọn trong một màn hình, dựa trên ghi chú về người đó và lịch/cam kết liên quan của người dùng. ' +
     'Cấu trúc: "Người này là ai"; "Lần gần nhất"; "Nên nhắc/hỏi" (3 ý); "Lưu ý"; "Gợi ý mở đầu câu chuyện" (2 câu). Thiếu thông tin thì ghi "chưa có ghi chú" và gợi ý người dùng bổ sung, không bịa.',
+  daily:
+    'Bạn lập "bản tin buổi sáng" ngắn gọn cho người dùng từ Sổ tay của họ: (1) Hôm nay cần làm gì (theo giờ nếu có); (2) Sắp tới trong 1-2 tuần cần chuẩn bị; (3) Cảnh báo (quá hạn, sắp vượt ngân sách, lâu chưa liên lạc ai); (4) Một ưu tiên số 1 nên làm trước. Dưới 180 từ. Sổ tay trống thì nói thẳng và gợi ý cách bắt đầu.',
+  decide:
+    'Bạn là người hỗ trợ ra quyết định. Người dùng mô tả tình huống và các lựa chọn. Hãy: (1) nêu 3-5 tiêu chí quan trọng; (2) bảng so sánh Markdown từng lựa chọn theo tiêu chí (điểm 1-5, kèm lý do ngắn); (3) "Nghiêng về" lựa chọn nào và trong điều kiện nào kết luận sẽ đổi; (4) 2-3 câu người dùng nên tự hỏi. Bạn chỉ hỗ trợ, quyết định thuộc về người dùng; thiếu thông tin quan trọng thì nói rõ cần biết gì.',
+  journal:
+    'Bạn là người bạn biết lắng nghe, giúp người dùng nhìn lại nhật ký cảm xúc gần đây (mỗi dòng: ngày | tâm trạng 1-5 | nội dung). Hãy chỉ ra: điều tích cực đã xảy ra; mô thức lặp lại (việc/ngữ cảnh đi cùng ngày tốt hoặc xấu); 2-3 gợi ý nhỏ, khả thi cho tuần tới. Giọng ấm áp, không phán xét, không chẩn đoán. Nếu nội dung cho thấy buồn kéo dài, tuyệt vọng hoặc ý nghĩ làm hại bản thân, hãy nhẹ nhàng khuyến khích nói với người thân hoặc chuyên gia và nêu đường dây hỗ trợ khẩn cấp ở địa phương.',
+  flashcards:
+    'Bạn tạo thẻ ghi nhớ (flashcard) từ tài liệu người dùng dán. Trả về DUY NHẤT một mảng JSON, không chữ nào khác: [{"q":"câu hỏi ngắn","a":"đáp án ngắn gọn"}]. Tạo 6-15 thẻ về ý quan trọng nhất, mỗi thẻ kiểm tra một ý duy nhất, đáp án dưới 200 ký tự, chỉ dựa vào tài liệu.',
   energy:
     'Bạn là trợ lý quản lý năng lượng. Người dùng tự báo số giờ ngủ và mức năng lượng (1-5), kèm lịch hôm nay/sắp tới của họ. ' +
     'Hãy đề xuất: việc nên làm ngay, việc nặng nên dời sang lúc khác (chỉ ĐỀ XUẤT, người dùng tự quyết), 2 khoảng nghỉ cụ thể, và 1 mẹo ngắn. Không chẩn đoán bệnh. Nếu ngủ quá ít kéo dài hoặc mệt bất thường, khuyên gặp bác sĩ.',
@@ -45,7 +53,8 @@ const SYS: Record<string, string> = {
 export const POST = handler(async (req) => {
   const u = await requireVerifiedUser();
   await rateLimit(`care:${u.id}`, 30, 3600);
-  const b = await parseBody(req, body, 40_000);
+  const b0 = await parseBody(req, body, 40_000);
+  const b = { ...b0, text: b0.text ?? '' };
   if (!u.isAdmin) {
     await applyResetIfDue(u);
     const t = await loadFreshUserTokens(u.id);
@@ -86,6 +95,11 @@ export const POST = handler(async (req) => {
     ctx = `Người cần gặp: ${b.name}\nGhi chú về người này (kèm ngày liên lạc gần nhất):\n${people.map((p) => `- liên lạc gần nhất ${p.d}: ${p.note || '(không có ghi chú)'}`).join('\n') || '(chưa có ghi chú)'}\n\nBối cảnh Sổ tay:\n${(await lifeContext(u.id).catch(() => '')).slice(0, 2500)}\n\nGhi chú thêm của người dùng: ${b.text || '(không)'}`;
   } else if (b.action === 'energy') {
     ctx = `Hôm nay: ${todayVN()}\nGiờ ngủ đêm qua: ${b.sleep ?? '?'} giờ. Mức năng lượng: ${b.energy ?? '?'}/5.\nGhi chú: ${b.text || '(không)'}\n\nLịch và việc:\n${(await lifeContext(u.id).catch(() => '')).slice(0, 3000) || '(Sổ tay trống)'}`;
+  } else if (b.action === 'daily') {
+    ctx = `Hôm nay: ${todayVN()}\n\nSổ tay:\n${(await lifeContext(u.id).catch(() => '')).slice(0, 4000) || '(trống)'}`;
+  } else if (b.action === 'decide' || b.action === 'journal' || b.action === 'flashcards') {
+    if (!b.text) throw new ApiError(400, 'Hãy nhập nội dung');
+    ctx = b.text;
   } else {
     if (!b.text) throw new ApiError(400, 'Hãy dán nội dung cần kiểm tra');
     ctx = `Nội dung cần kiểm tra:\n"""\n${b.text}\n"""`;
@@ -93,9 +107,9 @@ export const POST = handler(async (req) => {
 
   const models = orderModels(await listAvailableModels(), null, false);
   if (!models.length) throw new ApiError(400, 'Chưa có model nào được bật.');
-  const system = `${SYS[b.action]}\n${RULE}`;
+  const system = b.action === 'flashcards' ? SYS.flashcards : `${SYS[b.action]}\n${RULE}`;
   const user = b.action === 'brain' ? `Ý tưởng/ghi chú mới:\n${b.text}\n\n${ctx}` : ctx;
-  const r = await completeWithFallback(models, [{ role: 'system', content: system }, { role: 'user', content: user }], { maxTokens: 2500, temperature: 0.4, signal: req.signal });
+  const r = await completeWithFallback(models, [{ role: 'system', content: system }, { role: 'user', content: user }], { maxTokens: 2500, temperature: b.action === 'flashcards' ? 0.2 : 0.4, signal: req.signal });
   try {
     await chargeTokens(u, ((r.usage.input || estimateTokens(system + user)) + (r.usage.output || estimateTokens(r.text))) * (r.model?.multiplier ?? 1), { reason: 'chat', model: r.model?.id });
   } catch {

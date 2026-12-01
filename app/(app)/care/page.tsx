@@ -8,7 +8,7 @@ import Markdown from '@/components/Markdown';
 import { useApp } from '@/components/Providers';
 import { api } from '@/lib/client/api';
 
-type Tab = 'health' | 'brain' | 'shield' | 'people' | 'practice';
+type Tab = 'daily' | 'health' | 'habits' | 'study' | 'brain' | 'shield' | 'people' | 'practice';
 type Item = { id: string; kind: string; title: string; note: string; due_date: string; repeat: string; done: boolean; next: string };
 const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const daysAgo = (d: string) => Math.round((Date.parse(today()) - Date.parse(d)) / 86400e3);
@@ -195,6 +195,198 @@ function Health() {
           <button className="btn btn-primary" disabled={energyAsk.busy} onClick={() => energyAsk.run({ action: 'energy', sleep, energy, text: note })}>{tr('Gợi ý', 'Suggest')}</button>
         </div>
         <Result a={energyAsk} />
+      </Section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Hôm nay + quyết định
+function Daily() {
+  const { tr } = useApp();
+  const daily = useAsk();
+  const [sit, setSit] = useState('');
+  const decide = useAsk();
+  return (
+    <>
+      <Section title={tr('Bản tin buổi sáng', 'Morning briefing')} hint={tr('AI đọc Sổ tay của bạn (lịch, cam kết, chi tiêu, người cần liên lạc) và tóm tắt việc hôm nay cùng một ưu tiên số 1.', 'The AI reads your notebook and summarizes today with one top priority.')}>
+        <button className="btn btn-primary" disabled={daily.busy} onClick={() => daily.run({ action: 'daily' })}>{tr('Tóm tắt hôm nay', 'Summarize today')}</button>
+        <Result a={daily} />
+      </Section>
+      <Section title={tr('Hỗ trợ ra quyết định', 'Decision helper')} hint={tr('Mô tả tình huống và các lựa chọn. AI lập bảng so sánh theo tiêu chí và nói rõ khi nào kết luận sẽ đổi; quyết định vẫn là của bạn.', 'Describe the situation and options; get a criteria table. You decide.')}>
+        <textarea className="input h-28 w-full" maxLength={4000} value={sit} onChange={(e) => setSit(e.target.value)} placeholder={tr('Vd: Chọn giữa 2 lời mời làm việc: A lương cao nhưng xa nhà, B lương thấp hơn 20% nhưng học được nhiều…', 'e.g. Choose between two job offers…')} />
+        <button className="btn btn-primary mt-2" disabled={decide.busy || !sit.trim()} onClick={() => decide.run({ action: 'decide', text: sit })}>{tr('So sánh giúp tôi', 'Compare for me')}</button>
+        <Result a={decide} />
+      </Section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Thói quen + nhật ký (lưu trên thiết bị)
+type Habit = { id: string; name: string; days: string[] };
+type Entry = { date: string; mood: number; text: string };
+const dayStr = (off: number) => new Date(Date.now() + 7 * 3600e3 - off * 86400e3).toISOString().slice(0, 10);
+const streak = (h: Habit) => {
+  let n = 0;
+  let off = h.days.includes(dayStr(0)) ? 0 : 1; // hôm nay chưa tích thì không mất chuỗi
+  while (h.days.includes(dayStr(off))) {
+    n++;
+    off++;
+  }
+  return n;
+};
+function Habits() {
+  const { tr } = useApp();
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [name, setName] = useState('');
+  const [journal, setJournal] = useState<Entry[]>([]);
+  const [mood, setMood] = useState(3);
+  const [text, setText] = useState('');
+  const reflect = useAsk();
+  useEffect(() => {
+    setHabits(lsGet<Habit[]>('bc_habit_list', []));
+    setJournal(lsGet<Entry[]>('bc_journal', []));
+  }, []);
+  const saveH = (n: Habit[]) => {
+    setHabits(n);
+    lsSet('bc_habit_list', n);
+  };
+  const toggle = (id: string, d: string) => saveH(habits.map((h) => (h.id === id ? { ...h, days: h.days.includes(d) ? h.days.filter((x) => x !== d) : [...h.days, d].slice(-400) } : h)));
+  const addEntry = () => {
+    if (!text.trim()) return;
+    const n = [...journal.filter((e) => e.date !== today()), { date: today(), mood, text: text.trim().slice(0, 600) }].slice(-120);
+    setJournal(n);
+    lsSet('bc_journal', n);
+    setText('');
+  };
+  const last7 = [6, 5, 4, 3, 2, 1, 0].map(dayStr);
+  const moodAvg = journal.slice(-7).length ? (journal.slice(-7).reduce((s, e) => s + e.mood, 0) / journal.slice(-7).length).toFixed(1) : null;
+  return (
+    <>
+      <Section title={tr('Theo dõi thói quen', 'Habit tracker')} hint={tr('Tích mỗi ngày để giữ chuỗi. Lưu trên thiết bị này, không tốn token.', 'Check in daily to keep your streak. Stored on this device.')}>
+        <div className="flex gap-2">
+          <input className="input flex-1" maxLength={50} value={name} onChange={(e) => setName(e.target.value)} placeholder={tr('Thói quen mới (đọc sách 20 phút, đi bộ…)', 'New habit')} onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { saveH([...habits, { id: Math.random().toString(36).slice(2), name: name.trim(), days: [] }].slice(0, 30)); setName(''); } }} />
+          <button className="btn btn-primary" disabled={!name.trim()} onClick={() => { saveH([...habits, { id: Math.random().toString(36).slice(2), name: name.trim(), days: [] }].slice(0, 30)); setName(''); }}>{tr('Thêm', 'Add')}</button>
+        </div>
+        <ul className="mt-3 space-y-1.5">
+          {habits.length === 0 && <li className="text-sm text-muted">{tr('Chưa có thói quen nào.', 'No habits yet.')}</li>}
+          {habits.map((h) => (
+            <li key={h.id} className="flex items-center gap-3 rounded-md bg-surface2 px-3 py-2 text-sm">
+              <span className="min-w-0 flex-1 truncate">{h.name}</span>
+              <span className="text-xs text-muted">{streak(h)} {tr('ngày liên tiếp', 'day streak')}</span>
+              <span className="flex gap-1">
+                {last7.map((d) => (
+                  <button key={d} title={d} className={`h-5 w-5 rounded ${h.days.includes(d) ? 'bg-primary' : 'bg-line'} ${d === today() ? 'ring-1 ring-primary' : ''}`} onClick={() => toggle(h.id, d)} aria-label={d} />
+                ))}
+              </span>
+              <button className="text-muted hover:text-danger" aria-label="Xóa" onClick={() => confirm(tr(`Xóa "${h.name}"?`, 'Delete?')) && saveH(habits.filter((x) => x.id !== h.id))}><Trash2 size={13} /></button>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title={tr('Nhật ký cảm xúc', 'Mood journal')} hint={tr('Ghi ngắn mỗi ngày. Nhật ký chỉ lưu trên thiết bị này; chỉ khi bạn bấm "AI nhìn lại" thì 14 ngày gần nhất mới được gửi đi để phân tích. Đây không phải công cụ chẩn đoán.', 'Entries stay on this device; only when you press the button are the last 14 days sent for reflection. Not a diagnostic tool.')}>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          {tr('Hôm nay', 'Today')}
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} className={`h-8 w-8 rounded-md text-xs ${mood === n ? 'bg-primary text-[rgb(var(--on-primary))]' : 'bg-surface2 text-muted hover:text-ink'}`} onClick={() => setMood(n)}>{n}</button>
+          ))}
+          <span className="text-xs text-muted">{tr('1 = rất tệ, 5 = rất tốt', '1 = very low, 5 = great')}</span>
+        </div>
+        <textarea className="input mt-2 h-20 w-full" maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder={tr('Hôm nay thế nào? Điều gì làm bạn vui hoặc phiền?', 'How was today?')} />
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button className="btn btn-primary" disabled={!text.trim()} onClick={addEntry}>{tr('Lưu', 'Save')}</button>
+          <button className="btn btn-ghost" disabled={reflect.busy || journal.length < 3} onClick={() => reflect.run({ action: 'journal', text: journal.slice(-14).map((e) => `${e.date} | ${e.mood} | ${e.text}`).join('\n') })}>{tr('AI nhìn lại tuần qua', 'Reflect with AI')}</button>
+          {moodAvg && <span className="self-center text-xs text-muted">{tr('Tâm trạng trung bình 7 ngày gần nhất', '7-day average')}: {moodAvg}/5</span>}
+        </div>
+        <Result a={reflect} />
+        {journal.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm">
+            {journal.slice(-7).reverse().map((e) => (
+              <li key={e.date} className="flex gap-2"><span className="shrink-0 text-xs text-muted">{e.date}</span><span className="shrink-0">{e.mood}/5</span><span className="min-w-0 flex-1 truncate text-muted">{e.text}</span>
+                <button className="text-muted hover:text-danger" aria-label="Xóa" onClick={() => { const n = journal.filter((x) => x.date !== e.date); setJournal(n); lsSet('bc_journal', n); }}><Trash2 size={12} /></button></li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Ôn tập bằng thẻ ghi nhớ (lặp lại ngắt quãng)
+type Card = { id: string; q: string; a: string; box: number; due: string };
+const INTERVALS = [0, 1, 3, 7, 14, 30];
+function Study() {
+  const { tr } = useApp();
+  const [cards, setCards] = useState<Card[]>([]);
+  const [src, setSrc] = useState('');
+  const gen = useAsk();
+  const [show, setShow] = useState(false);
+  useEffect(() => setCards(lsGet<Card[]>('bc_cards', [])), []);
+  const save = (n: Card[]) => {
+    setCards(n);
+    lsSet('bc_cards', n.slice(-300));
+  };
+  const makeCards = async () => {
+    await gen.run({ action: 'flashcards', text: src });
+  };
+  // gen.out chứa JSON do AI trả về
+  const parsed = (() => {
+    if (!gen.out) return [] as { q: string; a: string }[];
+    try {
+      const m = /\[[\s\S]*\]/.exec(gen.out);
+      const arr = m ? JSON.parse(m[0]) : [];
+      return (Array.isArray(arr) ? arr : []).filter((x) => x && typeof x.q === 'string' && typeof x.a === 'string').slice(0, 20) as { q: string; a: string }[];
+    } catch {
+      return [];
+    }
+  })();
+  const addAll = () => {
+    save([...cards, ...parsed.map((p) => ({ id: Math.random().toString(36).slice(2), q: p.q.slice(0, 300), a: p.a.slice(0, 400), box: 0, due: today() }))]);
+    setSrc('');
+  };
+  const dueList = cards.filter((c) => c.due <= today());
+  const cur = dueList[0];
+  const answer = (ok: boolean) => {
+    if (!cur) return;
+    const box = ok ? Math.min(cur.box + 1, INTERVALS.length - 1) : 0;
+    const due = new Date(Date.now() + 7 * 3600e3 + INTERVALS[box] * 86400e3).toISOString().slice(0, 10);
+    save(cards.map((c) => (c.id === cur.id ? { ...c, box, due: ok ? due : today() } : c)));
+    setShow(false);
+  };
+  return (
+    <>
+      <Section title={tr('Tạo thẻ ghi nhớ từ tài liệu', 'Make flashcards')} hint={tr('Dán bài học hoặc ghi chú, AI tạo 6-15 thẻ hỏi-đáp. Thẻ lưu trên thiết bị này và ôn theo lịch lặp lại ngắt quãng (1, 3, 7, 14, 30 ngày).', 'Paste material; the AI makes Q/A cards reviewed with spaced repetition.')}>
+        <textarea className="input h-28 w-full" maxLength={6000} value={src} onChange={(e) => setSrc(e.target.value)} placeholder={tr('Dán nội dung cần học…', 'Paste what you want to learn…')} />
+        <button className="btn btn-primary mt-2" disabled={gen.busy || src.trim().length < 80} onClick={makeCards}>{tr('Tạo thẻ', 'Generate')}</button>
+        {gen.busy && <p className="mt-2 flex items-center gap-2 text-sm text-muted"><Spinner /> …</p>}
+        <ErrorNote>{gen.err}</ErrorNote>
+        {gen.out && parsed.length === 0 && !gen.busy && <p className="mt-2 text-sm text-danger">{tr('AI không tạo được thẻ từ nội dung này, thử đoạn dài và rõ hơn.', 'No cards could be made from that.')}</p>}
+        {parsed.length > 0 && (
+          <div className="mt-3">
+            <ul className="space-y-1 text-sm">{parsed.map((p, i) => <li key={i} className="rounded-md bg-surface2 px-3 py-1.5"><b className="font-medium">{p.q}</b><br /><span className="text-muted">{p.a}</span></li>)}</ul>
+            <button className="btn btn-primary mt-2" onClick={addAll}>{tr(`Thêm ${parsed.length} thẻ vào bộ ôn tập`, 'Add to deck')}</button>
+          </div>
+        )}
+      </Section>
+      <Section title={tr(`Ôn tập hôm nay (${dueList.length} thẻ đến hạn / ${cards.length} thẻ)`, `Review (${dueList.length} due / ${cards.length})`)}>
+        {!cur ? (
+          <p className="text-sm text-muted">{cards.length ? tr('Hôm nay đã ôn xong. Quay lại vào ngày mai nhé.', 'All done for today.') : tr('Chưa có thẻ nào.', 'No cards yet.')}</p>
+        ) : (
+          <div className="rounded-lg border border-line bg-surface p-4">
+            <p className="text-base font-medium">{cur.q}</p>
+            {show ? (
+              <>
+                <p className="mt-3 text-sm">{cur.a}</p>
+                <div className="mt-3 flex gap-2">
+                  <button className="btn btn-primary" onClick={() => answer(true)}>{tr('Nhớ', 'Got it')}</button>
+                  <button className="btn btn-ghost" onClick={() => answer(false)}>{tr('Quên', 'Forgot')}</button>
+                </div>
+              </>
+            ) : (
+              <button className="btn btn-ghost mt-3" onClick={() => setShow(true)}>{tr('Hiện đáp án', 'Show answer')}</button>
+            )}
+          </div>
+        )}
+        {cards.length > 0 && <button className="mt-3 text-xs text-muted hover:text-danger" onClick={() => confirm(tr('Xóa toàn bộ thẻ?', 'Delete all cards?')) && save([])}>{tr('Xóa bộ thẻ', 'Clear deck')}</button>}
       </Section>
     </>
   );
@@ -398,8 +590,8 @@ function Practice() {
 
 export default function CarePage() {
   const { tr } = useApp();
-  const [tab, setTab] = useState<Tab>('health');
-  const tabs: [Tab, string][] = [['health', tr('Sức khỏe', 'Health')], ['brain', tr('Bộ não thứ hai', 'Second brain')], ['shield', tr('Lá chắn', 'Shield')], ['people', tr('Quan hệ', 'People')], ['practice', tr('Luyện tập', 'Practice')]];
+  const [tab, setTab] = useState<Tab>('daily');
+  const tabs: [Tab, string][] = [['daily', tr('Hôm nay', 'Today')], ['habits', tr('Thói quen', 'Habits')], ['study', tr('Ôn tập', 'Study')], ['health', tr('Sức khỏe', 'Health')], ['brain', tr('Bộ não thứ hai', 'Second brain')], ['shield', tr('Lá chắn', 'Shield')], ['people', tr('Quan hệ', 'People')], ['practice', tr('Luyện tập', 'Practice')]];
   return (
     <Page title={tr('Tiện ích đời sống', 'Life toolkit')} subtitle={tr('Sức khỏe, học tập, an toàn và quan hệ. AI chỉ đề xuất, bạn quyết định. Mọi thứ dựa trên dữ liệu bạn nhập hoặc dán vào.', 'Health, learning, safety and relationships. AI suggests, you decide.')}>
       <div className="mb-4 flex flex-wrap gap-1.5">
@@ -407,6 +599,9 @@ export default function CarePage() {
           <button key={k} className={`rounded-md px-3 py-1.5 text-sm ${tab === k ? 'bg-primary text-[rgb(var(--on-primary))]' : 'bg-surface2 text-muted hover:text-ink'}`} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
+      {tab === 'daily' && <Daily />}
+      {tab === 'habits' && <Habits />}
+      {tab === 'study' && <Study />}
       {tab === 'health' && <Health />}
       {tab === 'brain' && <Brain />}
       {tab === 'shield' && <Shield />}

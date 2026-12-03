@@ -594,11 +594,12 @@ export default function CarePage() {
   const tabs: [Tab, string][] = [['daily', tr('Hôm nay', 'Today')], ['habits', tr('Thói quen', 'Habits')], ['study', tr('Ôn tập', 'Study')], ['health', tr('Sức khỏe', 'Health')], ['brain', tr('Bộ não thứ hai', 'Second brain')], ['shield', tr('Lá chắn', 'Shield')], ['people', tr('Quan hệ', 'People')], ['practice', tr('Luyện tập', 'Practice')]];
   return (
     <Page title={tr('Tiện ích đời sống', 'Life toolkit')} subtitle={tr('Sức khỏe, học tập, an toàn và quan hệ. AI chỉ đề xuất, bạn quyết định. Mọi thứ dựa trên dữ liệu bạn nhập hoặc dán vào.', 'Health, learning, safety and relationships. AI suggests, you decide.')}>
-      <div className="mb-4 flex flex-wrap gap-1.5">
+      <div className="seg mb-4 max-w-full overflow-x-auto">
         {tabs.map(([k, l]) => (
-          <button key={k} className={`rounded-md px-3 py-1.5 text-sm ${tab === k ? 'bg-primary text-[rgb(var(--on-primary))]' : 'bg-surface2 text-muted hover:text-ink'}`} onClick={() => setTab(k)}>{l}</button>
+          <button key={k} className="shrink-0 whitespace-nowrap" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
+
       {tab === 'daily' && <Daily />}
       {tab === 'habits' && <Habits />}
       {tab === 'study' && <Study />}

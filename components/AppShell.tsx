@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
@@ -31,6 +31,15 @@ function groupLabel(iso: string, tr: (a: string, b: string) => string) {
   if (diff <= 7) return tr('7 ngày qua', 'Last 7 days');
   if (diff <= 30) return tr('30 ngày qua', 'Last 30 days');
   return tr('Cũ hơn', 'Older');
+}
+
+function NavLink({ n, active, gid, onNavigate }: { n: { href: string; icon: typeof Pin; label: string }; active: boolean; gid: string; onNavigate?: () => void }) {
+  return (
+    <Link href={n.href} onClick={onNavigate} className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${active ? 'text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}>
+      {active && <motion.span layoutId={`nav-${gid}`} className="absolute inset-0 rounded-lg bg-surface2" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+      <n.icon size={16} strokeWidth={1.5} className={`relative ${active ? 'text-primary' : ''}`} /> <span className="relative">{n.label}</span>
+    </Link>
+  );
 }
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -109,19 +118,26 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     else groups.push({ label, items: [c] });
   }
 
-  const nav = [
+  const main = [
     { href: '/studio', icon: Wand2, label: 'Studio' },
+    { href: '/life', icon: BookOpen, label: tr('Sổ tay', 'Notebook') },
+    { href: '/rooms', icon: Users, label: tr('Phòng AI', 'AI rooms') },
+  ];
+  const tools = [
     { href: '/tools', icon: PenLine, label: tr('Công cụ viết', 'Writing tools') },
     { href: '/toolbox', icon: Wrench, label: tr('Hộp đồ nghề', 'Toolbox') },
-    { href: '/life', icon: BookOpen, label: tr('Sổ tay', 'Notebook') },
+    { href: '/care', icon: HeartPulse, label: tr('Tiện ích đời sống', 'Life toolkit') },
     { href: '/stats', icon: BarChart3, label: tr('Thống kê', 'Statistics') },
-    { href: '/care', icon: HeartPulse, label: tr('Tiện ích', 'Toolkit') },
-    { href: '/rooms', icon: Users, label: tr('Phòng AI', 'AI rooms') },
+  ];
+  const quick = [
     { href: '/personalize', icon: SlidersHorizontal, label: tr('Cá nhân hóa', 'Personalize') },
-    { href: '/tokens', icon: Coins, label: tr('Token', 'Tokens') },
     { href: '/settings', icon: Settings, label: tr('Cài đặt', 'Settings') },
     ...(me?.user.isAdmin ? [{ href: '/admin', icon: Shield, label: tr('Quản trị', 'Admin') }] : []),
   ];
+  const isOn = (h: string) => pathname === h || pathname.startsWith(h + '/');
+  const toolsActive = tools.some((x) => isOn(x.href));
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const showTools = toolsOpen || toolsActive;
 
   const t = me?.tokens;
   const pct = t && !t.unlimited && t.quota ? Math.max(0, Math.min(100, ((t.balance ?? 0) / t.quota) * 100)) : 100;
@@ -257,22 +273,31 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         ))}
         {convs !== null && convs.length > 0 && (
-          <a href="/api/conversations/export" className="mx-1 mt-2 flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-muted transition-colors hover:bg-surface hover:text-ink">
+          <a href="/api/conversations/export" className="mx-1 mt-1 flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] text-muted transition-colors hover:bg-surface hover:text-ink">
             <Download size={13} strokeWidth={1.5} /> {tr('Xuất tất cả hội thoại (.md)', 'Export all chats (.md)')}
           </a>
         )}
       </div>
 
-      <nav className="max-h-[38vh] overflow-y-auto border-t border-line px-2 py-2">
-        {nav.map((n) => {
-          const active = pathname === n.href || pathname.startsWith(n.href + '/');
-          return (
-            <Link key={n.href} href={n.href} onClick={onNavigate} className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${active ? 'text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}>
-              {active && <motion.span layoutId={`nav-${gid}`} className="absolute inset-0 rounded-lg bg-surface2" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
-              <n.icon size={16} strokeWidth={1.5} className={`relative ${active ? 'text-primary' : ''}`} /> <span className="relative">{n.label}</span>
-            </Link>
-          );
-        })}
+      <nav className="border-t border-line px-2 py-2">
+        {main.map((n) => (
+          <NavLink key={n.href} n={n} active={isOn(n.href)} gid={gid} onNavigate={onNavigate} />
+        ))}
+        <button
+          onClick={() => setToolsOpen((o) => !o)}
+          className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${toolsActive ? 'text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}
+          aria-expanded={showTools}
+        >
+          <Wrench size={16} strokeWidth={1.5} className={toolsActive ? 'text-primary' : ''} /> {tr('Công cụ', 'Tools')}
+          <ChevronDown size={14} strokeWidth={1.5} className={`ml-auto transition-transform duration-150 ${showTools ? 'rotate-180' : ''}`} />
+        </button>
+        {showTools && (
+          <div className="ml-4 border-l border-line pl-1">
+            {tools.map((n) => (
+              <NavLink key={n.href} n={n} active={isOn(n.href)} gid={gid} onNavigate={onNavigate} />
+            ))}
+          </div>
+        )}
       </nav>
 
       {me && (
@@ -297,6 +322,11 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               <p className="truncate text-sm">{me.user.displayName}</p>
               <p className="truncate font-mono text-[11px] text-muted">{me.user.publicId}</p>
             </div>
+            {quick.map((n) => (
+              <Link key={n.href} href={n.href} onClick={onNavigate} title={n.label} aria-label={n.label} className={`icon-btn ${isOn(n.href) ? '!text-primary' : ''}`}>
+                <n.icon size={16} strokeWidth={1.5} />
+              </Link>
+            ))}
             <button className="icon-btn" aria-label={tr('Đổi giao diện sáng tối', 'Toggle theme')} title={tr('Đổi giao diện sáng tối', 'Toggle theme')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span key={theme} initial={{ rotate: -60, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 60, opacity: 0 }} transition={{ duration: 0.15 }} className="inline-flex">

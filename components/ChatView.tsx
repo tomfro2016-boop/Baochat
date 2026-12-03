@@ -835,8 +835,6 @@ export default function ChatView() {
     { t: tr('Viết một email xin nghỉ phép lịch sự', 'Write a polite leave-request email'), icon: Pencil },
     { t: tr('Giải thích async/await trong JavaScript kèm ví dụ', 'Explain async/await in JavaScript with examples'), icon: Zap },
     { t: tr('Tìm tin công nghệ mới nhất hôm nay', "Find today's latest tech news"), icon: MessageCircle, search: true },
-    { t: tr('Giải phương trình x² − 5x + 6 = 0 từng bước', 'Solve x² − 5x + 6 = 0 step by step'), icon: Scale },
-    { t: tr('Tạo web 1 trang bán trà sữa cho tôi', 'Build a one-page website for a bubble tea shop'), icon: Wand2 },
     { t: tr('Lập kế hoạch học tiếng Anh 30 ngày', 'Plan a 30-day English study routine'), icon: Smile },
   ];
 
@@ -952,9 +950,6 @@ export default function ChatView() {
                   </button>
                 ))}
               </div>
-              <p className="mt-6 text-xs text-muted">
-                {tr('Mẹo: nhấn', 'Tip: press')} <kbd>?</kbd> {tr('để xem tất cả phím tắt', 'to see every shortcut')}
-              </p>
             </div>
           )}
 

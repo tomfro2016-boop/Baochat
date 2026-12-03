@@ -1,6 +1,7 @@
 'use client';
 
-import { DEFAULT_ACCENT } from '@/lib/client/util';
+import { DEFAULT_ACCENT, isLegacyAccent } from '@/lib/client/util';
+import { useUiPrefs } from '@/lib/client/appearance';
 import { useRef, useState } from 'react';
 import { Camera, Check, Moon, Sun, Trash2 } from 'lucide-react';
 import { Avatar, ErrorNote, Field, OkNote, Page, Section, Spinner } from '@/components/ui';
@@ -8,7 +9,7 @@ import { useApp, type Mode } from '@/components/Providers';
 import { api } from '@/lib/client/api';
 import SettingsExtras from '@/components/SettingsExtras';
 
-const ACCENTS = ['#F0A528', '#E8643C', '#D9534F', '#3B82F6', '#06B6D4', '#10B981', '#8B5CF6', '#A8A29E'];
+const ACCENTS = ['#7C6CFF', '#3B82F6', '#06B6D4', '#10B981', '#84CC16', '#F5A623', '#F4623A', '#EC4899', '#A8A29E'];
 const MODES: { id: Mode; vi: string; en: string }[] = [
   { id: 'serious', vi: 'Nghiêm túc', en: 'Serious' },
   { id: 'casual', vi: 'Bình thường', en: 'Casual' },
@@ -18,6 +19,7 @@ const MODES: { id: Mode; vi: string; en: string }[] = [
 
 export default function SettingsPage() {
   const { me, tr, lang, setLang, theme, setTheme, setAccent, refresh, bumpConvs } = useApp();
+  const [ui, setUi] = useUiPrefs();
 
   type CT = { id: string; title: string; why: string };
   type CM = { keep: { id: string; title: string }; merge: { id: string; title: string }[]; why: string };
@@ -287,12 +289,48 @@ export default function SettingsPage() {
           <Field label={tr('Màu nhấn', 'Accent color')}>
             <div className="flex flex-wrap items-center gap-2">
               {ACCENTS.map((c) => (
-                <button key={c} onClick={() => setAccent(c)} aria-label={c} className={`h-8 w-8 rounded-md border-2 transition-colors ${(u.accent.toUpperCase() === '#7867FF' ? DEFAULT_ACCENT : u.accent).toLowerCase() === c.toLowerCase() ? 'border-ink' : 'border-transparent'}`} style={{ background: c }} />
+                <button key={c} onClick={() => setAccent(c)} aria-label={c} className={`h-8 w-8 rounded-lg border-2 transition-colors ${(isLegacyAccent(u.accent) ? DEFAULT_ACCENT : u.accent).toLowerCase() === c.toLowerCase() ? 'border-ink' : 'border-transparent'}`} style={{ background: c }} />
               ))}
               <label className="relative flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded-md border border-dashed border-line text-muted hover:border-primary" title={tr('Tùy chọn màu', 'Custom color')}>
                 <span className="font-mono text-xs">#</span>
                 <input type="color" value={u.accent} onChange={(e) => setAccent(e.target.value.toUpperCase())} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
               </label>
+            </div>
+          </Field>
+          <Field label={tr('Bố cục', 'Layout')} hint={tr('Lưu riêng cho thiết bị này.', 'Saved on this device only.')}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <span className="mono-label mb-1 block">{tr('Độ rộng khung chat', 'Chat width')}</span>
+                <div className="seg">
+                  {([['narrow', tr('Hẹp', 'Narrow')], ['normal', tr('Vừa', 'Normal')], ['wide', tr('Rộng', 'Wide')]] as const).map(([k, l]) => (
+                    <button key={k} aria-pressed={ui.width === k} onClick={() => setUi({ width: k })}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <span className="mono-label mb-1 block">{tr('Cỡ chữ', 'Text size')}</span>
+                <div className="seg">
+                  {([['s', 'A-'], ['m', 'A'], ['l', 'A+']] as const).map(([k, l]) => (
+                    <button key={k} aria-pressed={ui.size === k} onClick={() => setUi({ size: k })}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <span className="mono-label mb-1 block">{tr('Mật độ danh sách', 'List density')}</span>
+                <div className="seg">
+                  {([['cozy', tr('Thoáng', 'Cozy')], ['compact', tr('Gọn', 'Compact')]] as const).map(([k, l]) => (
+                    <button key={k} aria-pressed={ui.density === k} onClick={() => setUi({ density: k })}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <span className="mono-label mb-1 block">{tr('Hiệu ứng chuyển động', 'Motion')}</span>
+                <div className="seg">
+                  {([['on', tr('Bật', 'On')], ['off', tr('Giảm', 'Reduced')]] as const).map(([k, l]) => (
+                    <button key={k} aria-pressed={ui.motion === k} onClick={() => setUi({ motion: k })}>{l}</button>
+                  ))}
+                </div>
+              </div>
             </div>
           </Field>
           <Field label={tr('Chế độ trò chuyện mặc định', 'Default chat mode')}>

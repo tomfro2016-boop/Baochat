@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { Languages, Moon, Sun } from 'lucide-react';
 import { Logo } from './ui';
 import { useApp } from './Providers';
-import DotField from './fx/DotField';
 import Magnetic from './fx/Magnetic';
 import Scramble from './fx/Scramble';
 
@@ -12,23 +11,34 @@ export default function AuthShell({ title, subtitle, children, footer }: { title
   const { lang, setLang, theme, setTheme } = useApp();
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      {/* Cột trái: một đoạn hội thoại mẫu, đủ để nhận ra đây là chat AI */}
+      {/* Cột trái: bản xem trước thật của sản phẩm */}
       <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-surface px-12 py-10 lg:flex">
-        <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_80%_70%_at_30%_60%,black,transparent)]">
-          <DotField />
-        </div>
         <Magnetic className="relative self-start">
           <Link href="/">
-            <Logo size={28} />
+            <Logo size={32} />
           </Link>
         </Magnetic>
-        <div className="relative space-y-6">
-          <div className="ml-auto max-w-[80%] animate-rise rounded-md border border-line bg-bg px-4 py-3 text-sm">{lang === 'vi' ? 'Tóm tắt giúp mình file hợp đồng này trong năm dòng' : 'Summarize this contract in five lines'}</div>
-          <div className="max-w-[88%] text-sm leading-7 text-muted">
-            <span className="mono-label mb-1 block">baochat</span>
-            <Scramble duration={2.2} delay={0.7} text={lang === 'vi' ? 'Hợp đồng thuê văn phòng 12 tháng, giá 18 triệu mỗi tháng, đặt cọc hai tháng. Điều 7 cho phép chấm dứt sớm với thông báo trước 30 ngày' : 'A 12-month office lease at 18 million a month with a two-month deposit. Clause 7 allows early termination with 30 days notice'} />
-            <span className="cursor-block ml-1" />
+        <div className="relative space-y-8">
+          <h2 className="max-w-md text-4xl font-semibold leading-[1.15] tracking-tight">
+            {lang === 'vi' ? 'Một nơi cho mọi việc bạn nhờ AI làm.' : 'One place for everything you ask AI to do.'}
+          </h2>
+          <div className="max-w-md space-y-3 rounded-2xl border border-line bg-bg p-4 shadow-lg">
+            <div className="ml-auto max-w-[85%] rounded-xl bg-primary px-3.5 py-2.5 text-sm text-[rgb(var(--on-primary))]">
+              {lang === 'vi' ? 'Tóm tắt giúp mình file hợp đồng này trong năm dòng' : 'Summarize this contract in five lines'}
+            </div>
+            <div className="max-w-[92%] text-sm leading-6 text-muted">
+              <span className="mono-label mb-1 block">baochat</span>
+              <Scramble duration={2.2} delay={0.7} text={lang === 'vi' ? 'Hợp đồng thuê văn phòng 12 tháng, giá 18 triệu mỗi tháng, đặt cọc hai tháng. Điều 7 cho phép chấm dứt sớm nếu báo trước 30 ngày.' : '12-month office lease, 18M per month, two months deposit. Clause 7 allows early termination with 30 days notice.'} />
+              <span className="cursor-block ml-1" />
+            </div>
           </div>
+          <ul className="grid max-w-md grid-cols-2 gap-x-6 gap-y-2 text-sm text-muted">
+            {(lang === 'vi' ? ['Chat và tìm kiếm', 'Tạo web, slide, Word', 'Sổ tay thông minh', 'Phòng AI tranh luận', 'Công cụ viết', 'Dùng thử không cần đăng ký'] : ['Chat and search', 'Make sites, slides, docs', 'Smart notebook', 'AI debate rooms', 'Writing tools', 'Try without signing up']).map((f) => (
+              <li key={f} className="flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary" /> {f}
+              </li>
+            ))}
+          </ul>
         </div>
         <p className="mono-label relative">{lang === 'vi' ? 'Trò chuyện, tìm kiếm, tạo tài liệu' : 'Chat, search, make documents'}</p>
       </aside>
@@ -47,7 +57,7 @@ export default function AuthShell({ title, subtitle, children, footer }: { title
           <Link href="/" className="mb-10 block lg:hidden">
             <Logo size={28} />
           </Link>
-          <h1 className="text-xl font-medium">{title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           {subtitle && <p className="mt-2 text-sm text-muted">{subtitle}</p>}
           <div className="mt-8 space-y-4">{children}</div>
           {footer && <div className="mt-8 text-sm text-muted">{footer}</div>}

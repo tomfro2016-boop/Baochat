@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Be_Vietnam_Pro, JetBrains_Mono } from 'next/font/google';
 import 'highlight.js/styles/github-dark.css';
 import './globals.css';
 import Providers from '@/components/Providers';
 
-const sans = Inter({ subsets: ['latin', 'vietnamese'], variable: '--font-sans', display: 'swap' });
+const sans = Be_Vietnam_Pro({ subsets: ['latin', 'vietnamese'], weight: ['300', '400', '500', '600', '700'], variable: '--font-sans', display: 'swap' });
 const mono = JetBrains_Mono({ subsets: ['latin', 'vietnamese'], variable: '--font-mono', display: 'swap' });
 
 export const metadata: Metadata = {
@@ -16,11 +16,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#11100E',
+  themeColor: '#0E0F16',
 };
 
 // Áp dụng theme trước khi React hydrate để tránh nháy màu.
-const themeScript = `try{var t=localStorage.getItem('bc_theme');if(t){document.documentElement.dataset.theme=t}}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('bc_theme');if(t){document.documentElement.dataset.theme=t}var u=JSON.parse(localStorage.getItem('bc_ui')||'{}');var d=document.documentElement.dataset;['density','width','size','motion'].forEach(function(k){if(u[k])d[k]=u[k]})}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

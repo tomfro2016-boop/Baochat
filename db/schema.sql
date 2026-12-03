@@ -367,3 +367,9 @@ CREATE TABLE IF NOT EXISTS room_messages (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS room_messages_room_idx ON room_messages (room_id, seq);
+
+-- Đợt 17: thư mục / gắn sao / lưu trữ hội thoại
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS folder text;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS starred boolean NOT NULL DEFAULT false;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS archived boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS conversations_user_folder_idx ON conversations (user_id, folder);

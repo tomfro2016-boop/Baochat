@@ -81,7 +81,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [lang, setLangState] = useState<Lang>('vi');
   const [theme, setThemeState] = useState<'dark' | 'light'>('dark');
-  const [accent, setAccentState] = useState('#F0A528');
+  const [accent, setAccentState] = useState('#7C6CFF');
   const [convVersion, setConvVersion] = useState(0);
 
   // Khôi phục tuỳ chọn tạm thời (trang chưa đăng nhập)

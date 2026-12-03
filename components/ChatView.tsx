@@ -22,6 +22,7 @@ import {
   Mic,
   Paperclip,
   Pencil,
+  Quote,
   RefreshCw,
   Scale,
   Smile,
@@ -41,11 +42,9 @@ import VoiceMenu from './VoiceMenu';
 import PromptTools from './PromptTools';
 import { getVoicePrefs, SPEED_RATE } from '@/lib/client/prefs';
 import { useAppName } from '@/lib/client/useAppName';
-import DotField from './fx/DotField';
 import { PRESETS } from '@/lib/ai/presets';
 import { DEEP_META } from '@/lib/ai/deep-meta';
 import Magnetic from './fx/Magnetic';
-import Scramble from './fx/Scramble';
 import { useSpotlight } from './fx/useSpotlight';
 import { Countdown, ErrorNote, Spinner } from './ui';
 import { useApp, type Mode } from './Providers';
@@ -799,17 +798,46 @@ export default function ChatView() {
     }
   };
 
+  const quoteMsg = (m: Msg) => {
+    const quoted = m.content.trim().split('\n').map((l) => `> ${l}`).join('\n');
+    setInput((cur) => `${cur ? cur.replace(/\s*$/, '\n\n') : ''}${quoted}\n\n`);
+    taRef.current?.focus();
+  };
+
+  // Tự lưu nháp trên thiết bị: lỡ tải lại trang hoặc chuyển cuộc trò chuyện vẫn còn chữ đang gõ
+  const draftKey = `bc_draft_${convId ?? 'new'}`;
+  useEffect(() => {
+    try {
+      const d = localStorage.getItem(draftKey);
+      if (d) setInput((cur) => cur || d);
+    } catch {
+      /* bỏ qua */
+    }
+  }, [draftKey]);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        if (input.trim()) localStorage.setItem(draftKey, input);
+        else localStorage.removeItem(draftKey);
+      } catch {
+        /* bỏ qua */
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [input, draftKey]);
+
   const lastAsstIdx = (() => {
     for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].role === 'assistant') return i;
     return -1;
   })();
 
-  const suggestions = [
-    { t: tr('Viết một email xin nghỉ phép lịch sự', 'Write a polite leave-request email') },
-    { t: tr('Giải thích async/await trong JavaScript kèm ví dụ', 'Explain async/await in JavaScript with examples') },
-    { t: tr('Tìm tin công nghệ mới nhất hôm nay', "Find today's latest tech news"), search: true },
-    { t: tr('Giải phương trình x² − 5x + 6 = 0 từng bước', 'Solve x² − 5x + 6 = 0 step by step') },
-    { t: tr('Tạo web 1 trang bán trà sữa cho tôi', 'Build a one-page website for a bubble tea shop') },
+  const suggestions: { t: string; icon: LucideIcon; search?: boolean }[] = [
+    { t: tr('Viết một email xin nghỉ phép lịch sự', 'Write a polite leave-request email'), icon: Pencil },
+    { t: tr('Giải thích async/await trong JavaScript kèm ví dụ', 'Explain async/await in JavaScript with examples'), icon: Zap },
+    { t: tr('Tìm tin công nghệ mới nhất hôm nay', "Find today's latest tech news"), icon: MessageCircle, search: true },
+    { t: tr('Giải phương trình x² − 5x + 6 = 0 từng bước', 'Solve x² − 5x + 6 = 0 step by step'), icon: Scale },
+    { t: tr('Tạo web 1 trang bán trà sữa cho tôi', 'Build a one-page website for a bubble tea shop'), icon: Wand2 },
+    { t: tr('Lập kế hoạch học tiếng Anh 30 ngày', 'Plan a 30-day English study routine'), icon: Smile },
   ];
 
   const empty = msgs.length === 0 && !loadingConv;
@@ -878,12 +906,7 @@ export default function ChatView() {
 
       {/* Khu vực tin nhắn */}
       <div ref={scrollRef} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto">
-        {empty && (
-          <div className="pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_25%,black,transparent)]">
-            <DotField />
-          </div>
-        )}
-        <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+        <div className="mx-auto w-full max-w-[var(--chat-w)] px-4 py-6 sm:px-6">
           {loadingConv && (
             <div className="flex justify-center py-20 text-muted">
               <Spinner />
@@ -891,13 +914,13 @@ export default function ChatView() {
           )}
 
           {empty && (
-            <div className="stagger relative pb-6 pt-6 sm:pt-20">
-              <p className="mono-label relative">{me?.user.displayName}</p>
-              <h1 className="relative mt-3 text-4xl font-medium leading-[1.1] sm:text-6xl">
-                <Scramble text={tr('Hỏi, tìm, viết, dựng', 'Ask, search, write, build')} />
-                <span className="cursor-block ml-2 !h-[0.8em] align-baseline" />
+            <div className="stagger relative pb-6 pt-6 sm:pt-16">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.png" alt="" width={56} height={56} className="h-14 w-14" />
+              <h1 className="mt-5 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
+                {tr('Xin chào', 'Hello')}{me?.user.displayName ? `, ${me.user.displayName.split(' ').slice(-1)[0]}` : ''}
               </h1>
-              <p className="relative mt-4 max-w-md text-sm text-muted">{tr('Một cuộc trò chuyện mới. Chọn một gợi ý bên dưới hoặc nhắn thẳng vào ô chat', 'A new conversation. Pick a prompt below or type in the box')}</p>
+              <p className="mt-2 text-lg text-muted sm:text-xl">{tr('Hôm nay bạn muốn làm gì?', 'What would you like to do today?')}</p>
 
               {me?.announcements?.length ? (
                 <div className="mt-6 w-full space-y-2">
@@ -913,24 +936,25 @@ export default function ChatView() {
                 </div>
               ) : null}
 
-              <ol className="hide-in-focus relative mt-10 divide-y divide-line border-y border-line">
-                {suggestions.map((s, n) => (
-                  <li key={s.t} className="spot" onPointerMove={spot}>
-                    <button
-                      onClick={() => {
-                        setInput(s.t);
-                        if (s.search && me?.features.search) setSearch(true);
-                        taRef.current?.focus();
-                      }}
-                      className="group relative flex w-full items-baseline gap-4 px-2 py-3 text-left text-sm transition-colors duration-150"
-                    >
-                      <span className="font-mono text-xs text-muted transition-colors duration-150 group-hover:text-primary">{String(n + 1).padStart(2, '0')}</span>
-                      <span className="flex-1 text-muted transition-[color,transform] duration-200 group-hover:translate-x-1 group-hover:text-ink">{s.t}</span>
-                      <ArrowUpRight size={14} strokeWidth={1.5} className="self-center text-muted opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
-                    </button>
-                  </li>
+              <div className="hide-in-focus relative mt-8 grid gap-2 sm:grid-cols-2">
+                {suggestions.map((sg) => (
+                  <button
+                    key={sg.t}
+                    onClick={() => {
+                      setInput(sg.t);
+                      if (sg.search && me?.features.search) setSearch(true);
+                      taRef.current?.focus();
+                    }}
+                    className="group flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-left text-sm transition duration-150 hover:-translate-y-0.5 hover:border-primary/60 hover:bg-surface2"
+                  >
+                    <sg.icon size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-primary" />
+                    <span className="flex-1 text-muted transition-colors group-hover:text-ink">{sg.t}</span>
+                  </button>
                 ))}
-              </ol>
+              </div>
+              <p className="mt-6 text-xs text-muted">
+                {tr('Mẹo: nhấn', 'Tip: press')} <kbd>?</kbd> {tr('để xem tất cả phím tắt', 'to see every shortcut')}
+              </p>
             </div>
           )}
 
@@ -1012,6 +1036,9 @@ export default function ChatView() {
                           <button className="icon-btn !h-8 !w-8" onClick={() => copy(m)} title={tr('Sao chép', 'Copy')} aria-label={tr('Sao chép', 'Copy')}>
                             {copied === m.id ? <Check size={15} strokeWidth={1.5} className="text-ok" /> : <Copy size={15} strokeWidth={1.5} />}
                           </button>
+                          <button className="icon-btn !h-8 !w-8" onClick={() => quoteMsg(m)} title={tr('Trích dẫn vào ô chat', 'Quote in composer')} aria-label={tr('Trích dẫn', 'Quote')}>
+                            <Quote size={15} strokeWidth={1.5} />
+                          </button>
                           {m.content.length > 80 && !m.streaming && (
                             <button className="icon-btn !h-8 !w-8" onClick={() => setCanvasText(m.content)} title={tr('Mở Canvas để chỉnh sửa', 'Open in Canvas')} aria-label="Canvas">
                               <Pencil size={15} strokeWidth={1.5} />
@@ -1063,7 +1090,7 @@ export default function ChatView() {
 
       {/* Ô nhập liệu */}
       <div className="border-t border-line bg-bg px-3 pb-3 pt-3 sm:px-6">
-        <div className="mx-auto w-full max-w-3xl space-y-2">
+        <div className="mx-auto w-full max-w-[var(--chat-w)] space-y-2">
           {outOfTokens && tokens && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
               <span className="text-danger">{tr('Bạn đã hết token.', "You're out of tokens.")}</span>
@@ -1083,7 +1110,7 @@ export default function ChatView() {
           {error && <ErrorNote>{error}</ErrorNote>}
           {notice && !error && <div className="rounded-md border border-line bg-surface2 px-3 py-2 text-xs text-muted">{notice}</div>}
 
-          <div className="rounded-lg border border-line bg-surface transition-colors duration-150 focus-within:border-primary">
+          <div className="rounded-2xl border border-line bg-surface shadow-sm transition duration-150 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
             {(pending.length > 0 || uploading > 0) && (
               <div className="flex flex-wrap gap-1.5 px-3 pt-3">
                 {pending.map((a) => (
@@ -1112,7 +1139,7 @@ export default function ChatView() {
               placeholder={outOfTokens ? tr('Đang chờ reset token…', 'Waiting for token reset…') : tr(`Nhắn cho ${appName}`, `Message ${appName}`)}
               disabled={outOfTokens}
               maxLength={30000}
-              className="block max-h-[220px] w-full resize-none bg-transparent px-4 pb-1 pt-3.5 text-[15px] leading-6 outline-none placeholder:text-muted disabled:opacity-60"
+              className="block max-h-[220px] w-full resize-none bg-transparent px-4 pb-1 pt-3.5 leading-6 outline-none placeholder:text-muted disabled:opacity-60"
             />
             <div className="flex items-center gap-1 px-2 pb-2">
               <input

@@ -20,6 +20,7 @@ export default function RoomPage() {
   const [d, setD] = useState<Detail | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
+  const [rounds, setRounds] = useState(6);
   const [err, setErr] = useState('');
   const [auto, setAuto] = useState(false);
   const [thinking, setThinking] = useState(false);
@@ -191,7 +192,12 @@ export default function RoomPage() {
             {auto ? (
               <button className="btn btn-ghost !text-xs" onClick={() => (stop.current = true)}><Square size={13} /> {tr('Dừng', 'Stop')}</button>
             ) : (
-              <button className="btn btn-primary !text-xs" disabled={thinking} onClick={() => run(6)}><Play size={13} /> {tr('Bắt đầu cãi (6 lượt)', 'Start debate (6 turns)')}</button>
+              <button className="btn btn-primary !text-xs" disabled={thinking} onClick={() => run(rounds)}><Play size={13} /> {tr(`Bắt đầu cãi (${rounds} lượt)`, `Start debate (${rounds} turns)`)}</button>
+            )}
+            {!auto && (
+              <select className="input !w-auto !py-1 !text-xs" value={rounds} onChange={(e) => setRounds(Number(e.target.value))} aria-label={tr('Số lượt', 'Turns')}>
+                {[3, 6, 10, 15, 20].map((n) => <option key={n} value={n}>{n} {tr('lượt', 'turns')}</option>)}
+              </select>
             )}
             <button className="btn btn-ghost !text-xs" disabled={auto || thinking} onClick={() => api(`/api/rooms/${id}/summary`, { body: {} }).then(() => { poll(); refresh(); }).catch((e) => setErr(String(e?.message || e)))}>{tr('Trọng tài tóm tắt', 'Referee summary')}</button>
             <button className="btn btn-ghost !text-xs" disabled={msgs.length === 0} onClick={exportTxt}>{tr('Tải cuộc trò chuyện', 'Download chat')}</button>

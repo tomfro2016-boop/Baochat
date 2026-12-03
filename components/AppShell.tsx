@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Check, Coins, HeartPulse, LogOut, Menu, Moon, Pencil, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { Archive, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
@@ -13,11 +13,25 @@ import ReminderWatcher from './ReminderWatcher';
 import GuestBar from './GuestBar';
 import HabitWatcher from './HabitWatcher';
 import FocusMode from './FocusMode';
+import Shortcuts from './Shortcuts';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 import { timeAgo } from '@/lib/client/util';
 
-type Conv = { id: string; title: string; updated_at: string; pinned?: boolean };
+type Conv = { id: string; title: string; updated_at: string; pinned?: boolean; starred?: boolean; archived?: boolean; folder?: string | null };
+type View = 'all' | 'starred' | 'archived';
+
+function groupLabel(iso: string, tr: (a: string, b: string) => string) {
+  const d = new Date(iso);
+  const now = new Date();
+  const day = (x: Date) => Math.floor(new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime() / 86400000);
+  const diff = day(now) - day(d);
+  if (diff <= 0) return tr('Hôm nay', 'Today');
+  if (diff === 1) return tr('Hôm qua', 'Yesterday');
+  if (diff <= 7) return tr('7 ngày qua', 'Last 7 days');
+  if (diff <= 30) return tr('30 ngày qua', 'Last 30 days');
+  return tr('Cũ hơn', 'Older');
+}
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { me, tr, lang, convVersion, bumpConvs, theme, setTheme } = useApp();
@@ -26,6 +40,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter();
   const [convs, setConvs] = useState<Conv[] | null>(null);
   const [query, setQuery] = useState('');
+  const [view, setView] = useState<View>('all');
+  const [folder, setFolder] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameVal, setRenameVal] = useState('');
   const activeId = pathname.match(/^\/c\/([0-9a-f-]{36})$/)?.[1];
@@ -42,26 +59,59 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     return () => clearTimeout(t);
   }, [query, convVersion]);
 
+  useEffect(() => {
+    if (!menuFor) return;
+    const close = () => setMenuFor(null);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [menuFor]);
+
   async function del(id: string) {
     if (!confirm(tr('Xóa cuộc trò chuyện này?', 'Delete this conversation?'))) return;
     await api(`/api/conversations/${id}`, { method: 'DELETE' });
     bumpConvs();
     if (activeId === id) router.push('/');
   }
-  async function togglePin(c: Conv) {
-    await api(`/api/conversations/${c.id}`, { method: 'PATCH', body: { pinned: !c.pinned } });
+  async function patch(id: string, body: Record<string, unknown>) {
+    await api(`/api/conversations/${id}`, { method: 'PATCH', body });
     bumpConvs();
   }
   async function rename(id: string) {
     const title = renameVal.trim();
     setRenaming(null);
     if (!title) return;
-    await api(`/api/conversations/${id}`, { method: 'PATCH', body: { title } });
-    bumpConvs();
+    await patch(id, { title });
+  }
+  async function moveFolder(c: Conv) {
+    const hint = folders.length ? `\n${tr('Đã có', 'Existing')}: ${folders.join(', ')}` : '';
+    const v = prompt(`${tr('Tên thư mục (để trống để bỏ khỏi thư mục)', 'Folder name (empty to remove)')}${hint}`, c.folder ?? '');
+    if (v === null) return;
+    await patch(c.id, { folder: v.trim().slice(0, 40) || null });
+  }
+
+  const folders = Array.from(new Set((convs ?? []).filter((c) => c.folder && !c.archived).map((c) => c.folder as string))).sort();
+  const searching = !!query.trim();
+  const shown = (convs ?? []).filter((c) => {
+    if (searching) return true;
+    if (view === 'archived') return !!c.archived;
+    if (c.archived) return false;
+    if (view === 'starred') return !!c.starred;
+    return folder ? c.folder === folder : true;
+  });
+  const pinned = !searching && view === 'all' && !folder ? shown.filter((c) => c.pinned) : [];
+  const rest = shown.filter((c) => !pinned.includes(c));
+  const groups: { label: string; items: Conv[] }[] = [];
+  if (pinned.length) groups.push({ label: tr('Đã ghim', 'Pinned'), items: pinned });
+  for (const c of rest) {
+    const label = searching ? tr('Kết quả', 'Results') : groupLabel(c.updated_at, tr);
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.items.push(c);
+    else groups.push({ label, items: [c] });
   }
 
   const nav = [
     { href: '/studio', icon: Wand2, label: 'Studio' },
+    { href: '/tools', icon: PenLine, label: tr('Công cụ viết', 'Writing tools') },
     { href: '/life', icon: BookOpen, label: tr('Sổ tay', 'Notebook') },
     { href: '/care', icon: HeartPulse, label: tr('Tiện ích', 'Toolkit') },
     { href: '/rooms', icon: Users, label: tr('Phòng AI', 'AI rooms') },
@@ -74,17 +124,31 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const t = me?.tokens;
   const pct = t && !t.unlimited && t.quota ? Math.max(0, Math.min(100, ((t.balance ?? 0) / t.quota) * 100)) : 100;
 
+  const MenuItem = ({ icon: Icon, label, onClick, danger }: { icon: typeof Pin; label: string; onClick: () => void; danger?: boolean }) => (
+    <button
+      className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-surface2 ${danger ? 'text-danger' : 'text-ink'}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        setMenuFor(null);
+        onClick();
+      }}
+    >
+      <Icon size={13} strokeWidth={1.5} /> {label}
+    </button>
+  );
+
   return (
     <div className="flex h-full flex-col bg-bg">
-      <div className="flex items-center justify-between px-4 pb-4 pt-5">
+      <div className="flex items-center justify-between px-4 pb-3 pt-5">
         <Link href="/" onClick={onNavigate}>
           <Logo />
         </Link>
       </div>
 
       <div className="px-3">
-        <Link href="/" onClick={onNavigate} className="btn-ghost w-full justify-start !px-3 hover:border-primary hover:!bg-transparent">
-          <Plus size={16} strokeWidth={1.5} /> {tr('Cuộc trò chuyện mới', 'New chat')}
+        <Link href="/" onClick={onNavigate} className="btn-primary w-full !h-9 justify-start !px-3">
+          <Plus size={16} strokeWidth={1.75} /> {tr('Cuộc trò chuyện mới', 'New chat')}
+          <span className="ml-auto hidden gap-1 opacity-80 lg:flex"><kbd className="!border-white/30 !bg-white/10 !text-inherit">Alt</kbd><kbd className="!border-white/30 !bg-white/10 !text-inherit">N</kbd></span>
         </Link>
         <div className="relative mt-2">
           <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -94,77 +158,115 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <kbd>K</kbd>
           </span>
         </div>
+        <div className="seg mt-2 w-full">
+          {([['all', tr('Tất cả', 'All'), null], ['starred', tr('Sao', 'Starred'), Star], ['archived', tr('Lưu trữ', 'Archive'), Archive]] as const).map(([k, l, Ic]) => (
+            <button key={k} aria-pressed={view === k} className="flex flex-1 items-center justify-center gap-1" onClick={() => { setView(k); setFolder(null); }}>
+              {Ic && <Ic size={12} strokeWidth={1.75} />} {l}
+            </button>
+          ))}
+        </div>
+        {view === 'all' && folders.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            <button className={`chip transition-colors ${folder === null ? '!border-primary !text-ink' : 'hover:text-ink'}`} onClick={() => setFolder(null)}>{tr('Mọi thư mục', 'All')}</button>
+            {folders.map((f) => (
+              <button key={f} className={`chip transition-colors ${folder === f ? '!border-primary !text-ink' : 'hover:text-ink'}`} onClick={() => setFolder(folder === f ? null : f)}>
+                <Folder size={11} strokeWidth={1.75} /> {f}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="mt-4 flex-1 overflow-y-auto px-2">
-        <p className="mono-label px-3 pb-2">{tr('gần đây', 'recent')}</p>
+      <div className="mt-3 flex-1 overflow-y-auto px-2 pb-2">
         {convs === null && (
           <div className="flex justify-center py-6 text-muted">
             <Spinner />
           </div>
         )}
-        {convs?.length === 0 && <p className="px-2 py-3 text-sm text-muted">{query ? tr('Không tìm thấy.', 'No results.') : tr('Chưa có cuộc trò chuyện nào.', 'No conversations yet.')}</p>}
-        <ul className="space-y-0.5">
-          {convs?.map((c) => (
-            <li key={c.id} className="group relative">
-              {renaming === c.id ? (
-                <div className="flex items-center gap-1 px-1 py-1">
-                  <input
-                    autoFocus
-                    className="input !py-1.5"
-                    value={renameVal}
-                    onChange={(e) => setRenameVal(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') rename(c.id);
-                      if (e.key === 'Escape') setRenaming(null);
-                    }}
-                  />
-                  <button className="icon-btn !h-8 !w-8" onClick={() => rename(c.id)} aria-label="OK">
-                    <Check size={15} strokeWidth={1.5} />
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <Link
-                    href={`/c/${c.id}`}
-                    onClick={onNavigate}
-                    className={`relative block rounded-md px-3 py-2 pr-24 text-sm transition-colors duration-150 ${activeId === c.id ? 'text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}
-                  >
-                    {activeId === c.id && <motion.span layoutId={`conv-${gid}`} className="absolute inset-0 rounded-md bg-surface2" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
-                    <span className="relative flex items-center gap-1.5 truncate">{c.pinned && <Pin size={11} strokeWidth={1.5} className="shrink-0 text-primary" />}<span className="truncate">{c.title}</span></span>
-                    <span className="relative block font-mono text-[11px] opacity-70">{timeAgo(c.updated_at, lang)}</span>
-                  </Link>
-                  <div className="absolute right-1.5 top-1/2 hidden -translate-y-1/2 gap-0.5 group-hover:flex max-lg:flex">
-                    <button className="icon-btn !h-7 !w-7" aria-label={tr('Ghim', 'Pin')} title={c.pinned ? tr('Bỏ ghim', 'Unpin') : tr('Ghim', 'Pin')} onClick={() => togglePin(c)}>
-                      {c.pinned ? <PinOff size={13} strokeWidth={1.5} /> : <Pin size={13} strokeWidth={1.5} />}
-                    </button>
-                    <button
-                      className="icon-btn !h-7 !w-7"
-                      aria-label={tr('Đổi tên', 'Rename')}
-                      onClick={() => {
-                        setRenaming(c.id);
-                        setRenameVal(c.title);
-                      }}
-                    >
-                      <Pencil size={13} strokeWidth={1.5} />
-                    </button>
-                    <button className="icon-btn !h-7 !w-7 hover:!text-danger" aria-label={tr('Xóa', 'Delete')} onClick={() => del(c.id)}>
-                      <Trash2 size={13} strokeWidth={1.5} />
-                    </button>
-                  </div>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+        {convs !== null && shown.length === 0 && (
+          <p className="px-2 py-3 text-sm text-muted">
+            {searching ? tr('Không tìm thấy.', 'No results.') : view === 'starred' ? tr('Chưa gắn sao cuộc nào.', 'Nothing starred.') : view === 'archived' ? tr('Kho lưu trữ trống.', 'Archive is empty.') : tr('Chưa có cuộc trò chuyện nào.', 'No conversations yet.')}
+          </p>
+        )}
+        {groups.map((g) => (
+          <div key={g.label} className="mb-2">
+            <p className="mono-label px-3 pb-1 pt-2">{g.label}</p>
+            <ul className="space-y-0.5">
+              {g.items.map((c) => (
+                <li key={c.id} className="group relative">
+                  {renaming === c.id ? (
+                    <div className="flex items-center gap-1 px-1 py-1">
+                      <input
+                        autoFocus
+                        className="input !py-1.5"
+                        value={renameVal}
+                        onChange={(e) => setRenameVal(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') rename(c.id);
+                          if (e.key === 'Escape') setRenaming(null);
+                        }}
+                      />
+                      <button className="icon-btn !h-8 !w-8" onClick={() => rename(c.id)} aria-label="OK">
+                        <Check size={15} strokeWidth={1.5} />
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <Link
+                        href={`/c/${c.id}`}
+                        onClick={onNavigate}
+                        className={`conv-row relative block rounded-lg px-3 py-2 pr-9 text-sm transition-colors duration-150 ${activeId === c.id ? 'text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}
+                      >
+                        {activeId === c.id && <motion.span layoutId={`conv-${gid}`} className="absolute inset-0 rounded-lg bg-surface2" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+                        <span className="relative flex items-center gap-1.5 truncate">
+                          {c.pinned && <Pin size={11} strokeWidth={1.75} className="shrink-0 text-primary" />}
+                          {c.starred && <Star size={11} strokeWidth={1.75} className="shrink-0 fill-current text-primary" />}
+                          <span className="truncate">{c.title}</span>
+                        </span>
+                        <span className="relative block truncate font-mono text-[11px] opacity-70">
+                          {timeAgo(c.updated_at, lang)}{c.folder ? ` · ${c.folder}` : ''}
+                        </span>
+                      </Link>
+                      <button
+                        className={`icon-btn absolute right-1.5 top-1/2 !h-7 !w-7 -translate-y-1/2 ${menuFor === c.id ? '!flex' : 'hidden group-hover:flex max-lg:flex'}`}
+                        aria-label={tr('Tùy chọn', 'Options')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setMenuFor(menuFor === c.id ? null : c.id);
+                        }}
+                      >
+                        <MoreHorizontal size={15} strokeWidth={1.75} />
+                      </button>
+                      {menuFor === c.id && (
+                        <div className="absolute right-1 top-full z-30 mt-0.5 w-44 rounded-xl border border-line bg-surface p-1 shadow-xl" onClick={(e) => e.stopPropagation()}>
+                          <MenuItem icon={c.pinned ? PinOff : Pin} label={c.pinned ? tr('Bỏ ghim', 'Unpin') : tr('Ghim lên đầu', 'Pin to top')} onClick={() => patch(c.id, { pinned: !c.pinned })} />
+                          <MenuItem icon={Star} label={c.starred ? tr('Bỏ gắn sao', 'Unstar') : tr('Gắn sao', 'Star')} onClick={() => patch(c.id, { starred: !c.starred })} />
+                          <MenuItem icon={Pencil} label={tr('Đổi tên', 'Rename')} onClick={() => { setRenaming(c.id); setRenameVal(c.title); }} />
+                          <MenuItem icon={Folder} label={tr('Chuyển thư mục', 'Move to folder')} onClick={() => moveFolder(c)} />
+                          <MenuItem icon={Archive} label={c.archived ? tr('Bỏ lưu trữ', 'Unarchive') : tr('Lưu trữ', 'Archive')} onClick={() => patch(c.id, { archived: !c.archived })} />
+                          <MenuItem icon={Trash2} danger label={tr('Xóa', 'Delete')} onClick={() => del(c.id)} />
+                        </div>
+                      )}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {convs !== null && convs.length > 0 && (
+          <a href="/api/conversations/export" className="mx-1 mt-2 flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-muted transition-colors hover:bg-surface hover:text-ink">
+            <Download size={13} strokeWidth={1.5} /> {tr('Xuất tất cả hội thoại (.md)', 'Export all chats (.md)')}
+          </a>
+        )}
       </div>
 
-      <nav className="border-t border-line px-2 py-3">
+      <nav className="max-h-[38vh] overflow-y-auto border-t border-line px-2 py-2">
         {nav.map((n) => {
           const active = pathname === n.href || pathname.startsWith(n.href + '/');
           return (
-            <Link key={n.href} href={n.href} onClick={onNavigate} className={`relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors duration-150 ${active ? 'text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}>
-              {active && <motion.span layoutId={`nav-${gid}`} className="absolute inset-0 rounded-md bg-surface2" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+            <Link key={n.href} href={n.href} onClick={onNavigate} className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${active ? 'text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}>
+              {active && <motion.span layoutId={`nav-${gid}`} className="absolute inset-0 rounded-lg bg-surface2" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
               <n.icon size={16} strokeWidth={1.5} className={`relative ${active ? 'text-primary' : ''}`} /> <span className="relative">{n.label}</span>
             </Link>
           );
@@ -282,6 +384,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <CommandPalette />
       <FocusMode />
+      <Shortcuts />
     </div>
   );
 }

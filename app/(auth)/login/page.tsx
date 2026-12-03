@@ -2,15 +2,14 @@
 
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import AuthShell, { Divider, GoogleButton } from '@/components/AuthShell';
 import { ErrorNote, Spinner } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { api } from '@/lib/client/api';
 
 function LoginForm() {
-  const { tr, refresh } = useApp();
-  const router = useRouter();
+  const { tr } = useApp();
   const sp = useSearchParams();
   const urlErr = sp.get('error');
   const [email, setEmail] = useState('');
@@ -44,12 +43,12 @@ function LoginForm() {
     setBusy(true);
     setError('');
     try {
-      await api('/api/auth/login', { body: { email, password } });
-      await refresh();
-      router.replace('/');
+      await api('/api/auth/login', { body: { email: email.trim(), password } });
+      // Tải lại trang hẳn (giống nút Khách) để phiên mới được nhận đầy đủ
+      window.location.href = '/';
+      return;
     } catch (err: any) {
-      setError(err.message);
-    } finally {
+      setError(err?.message || tr('Không đăng nhập được, hãy thử lại.', 'Could not sign in, please try again.'));
       setBusy(false);
     }
   }

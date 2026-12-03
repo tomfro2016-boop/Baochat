@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
@@ -41,7 +41,7 @@ function NavLink({ n, active, gid, onNavigate }: { n: { href: string; icon: type
   );
 }
 
-function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; variant?: 'full' | 'panel' }) {
   const { me, tr, lang, convVersion, bumpConvs, theme, setTheme } = useApp();
   const gid = useId();
   const pathname = usePathname();
@@ -157,9 +157,13 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col bg-bg">
       <div className="flex items-center justify-between px-4 pb-3 pt-5">
-        <Link href="/" onClick={onNavigate}>
-          <Logo />
-        </Link>
+        {variant === 'full' ? (
+          <Link href="/" onClick={onNavigate}>
+            <Logo />
+          </Link>
+        ) : (
+          <h2 className="text-base font-semibold tracking-tight">{tr('Hội thoại', 'Conversations')}</h2>
+        )}
       </div>
 
       <div className="px-3">
@@ -277,7 +281,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         )}
       </div>
 
-      <nav className="border-t border-line px-2 py-2">
+      {variant === 'full' && <nav className="border-t border-line px-2 py-2">
         {main.map((n) => (
           <NavLink key={n.href} n={n} active={isOn(n.href)} gid={gid} onNavigate={onNavigate} />
         ))}
@@ -296,9 +300,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             ))}
           </div>
         )}
-      </nav>
+      </nav>}
 
-      {me && (
+      {variant === 'full' && me && (
         <div className="border-t border-line p-3">
           <Link href="/tokens" onClick={onNavigate} className="mb-4 block rounded-md border border-line px-3 py-2 transition-colors duration-150 hover:border-primary">
             <div className="flex items-baseline justify-between">
@@ -350,12 +354,141 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** Thanh biểu tượng bên trái (máy tính): điều hướng chính luôn nằm một chỗ, nội dung được nhiều chỗ hơn. */
+function Rail({ panelOn, onTogglePanel }: { panelOn: boolean; onTogglePanel: () => void }) {
+  const { me, tr, theme, setTheme } = useApp();
+  const pathname = usePathname();
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const isOn = (h: string) => pathname === h || pathname.startsWith(h + '/');
+  const isChat = pathname === '/' || pathname.startsWith('/c/');
+  useEffect(() => setToolsOpen(false), [pathname]);
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const close = () => setToolsOpen(false);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [toolsOpen]);
+
+  const main = [
+    { href: '/studio', icon: Wand2, label: 'Studio' },
+    { href: '/life', icon: BookOpen, label: tr('Sổ tay', 'Notebook') },
+    { href: '/rooms', icon: Users, label: tr('Phòng AI', 'AI rooms') },
+  ];
+  const tools = [
+    { href: '/tools', icon: PenLine, label: tr('Công cụ viết', 'Writing tools') },
+    { href: '/toolbox', icon: Wrench, label: tr('Hộp đồ nghề', 'Toolbox') },
+    { href: '/care', icon: HeartPulse, label: tr('Tiện ích đời sống', 'Life toolkit') },
+    { href: '/stats', icon: BarChart3, label: tr('Thống kê', 'Statistics') },
+  ];
+  const low = [
+    { href: '/personalize', icon: SlidersHorizontal, label: tr('Cá nhân hóa', 'Personalize') },
+    { href: '/settings', icon: Settings, label: tr('Cài đặt', 'Settings') },
+    ...(me?.user.isAdmin ? [{ href: '/admin', icon: Shield, label: tr('Quản trị', 'Admin') }] : []),
+  ];
+  const toolsActive = tools.some((x) => isOn(x.href));
+  const t = me?.tokens;
+  const pct = t && !t.unlimited && t.quota ? Math.max(0, Math.min(100, ((t.balance ?? 0) / t.quota) * 100)) : 100;
+  const R = 15;
+  const C = 2 * Math.PI * R;
+  const btn = (on: boolean) => `relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors duration-150 ${on ? 'bg-primary/15 text-primary' : 'text-muted hover:bg-surface2 hover:text-ink'}`;
+
+  return (
+    <nav className="hide-in-focus hidden w-16 shrink-0 flex-col items-center gap-1 border-r border-line bg-surface py-4 lg:flex" aria-label={tr('Điều hướng chính', 'Main navigation')}>
+      <Link href="/" className="mb-3" title="Baochat" aria-label="Baochat">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.png" alt="" width={34} height={34} className="h-[34px] w-[34px]" />
+      </Link>
+      <Link href="/" className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-[rgb(var(--on-primary))] transition-transform duration-150 active:scale-95" title={tr('Cuộc trò chuyện mới (Alt+N)', 'New chat (Alt+N)')} aria-label={tr('Cuộc trò chuyện mới', 'New chat')}>
+        <Plus size={20} strokeWidth={1.75} />
+      </Link>
+      {isChat ? (
+        <button className={btn(panelOn)} onClick={onTogglePanel} title={tr('Danh sách hội thoại', 'Conversations')} aria-label={tr('Danh sách hội thoại', 'Conversations')} aria-pressed={panelOn}>
+          <MessageSquare size={19} strokeWidth={1.5} />
+        </button>
+      ) : (
+        <Link href="/" className={btn(false)} title={tr('Trò chuyện', 'Chat')} aria-label={tr('Trò chuyện', 'Chat')}>
+          <MessageSquare size={19} strokeWidth={1.5} />
+        </Link>
+      )}
+      {main.map((n) => (
+        <Link key={n.href} href={n.href} className={btn(isOn(n.href))} title={n.label} aria-label={n.label}>
+          <n.icon size={19} strokeWidth={1.5} />
+        </Link>
+      ))}
+      <div className="relative">
+        <button className={btn(toolsActive || toolsOpen)} title={tr('Công cụ', 'Tools')} aria-label={tr('Công cụ', 'Tools')} aria-expanded={toolsOpen} onClick={(e) => { e.stopPropagation(); setToolsOpen((o) => !o); }}>
+          <LayoutGrid size={19} strokeWidth={1.5} />
+        </button>
+        {toolsOpen && (
+          <div className="absolute left-full top-0 z-50 ml-2 w-52 rounded-xl border border-line bg-surface p-1.5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            {tools.map((n) => (
+              <Link key={n.href} href={n.href} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${isOn(n.href) ? 'bg-surface2 text-ink' : 'text-muted hover:bg-surface2 hover:text-ink'}`}>
+                <n.icon size={16} strokeWidth={1.5} className={isOn(n.href) ? 'text-primary' : ''} /> {n.label}
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-auto flex flex-col items-center gap-1">
+        <Link href="/tokens" className="relative mb-1 flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-colors duration-150 hover:bg-surface2 hover:text-ink" title={t?.unlimited ? tr('Token: không giới hạn', 'Tokens: unlimited') : `${tr('Token còn', 'Tokens left')}: ${new Intl.NumberFormat('vi-VN').format(t?.balance ?? 0)}`} aria-label="Token">
+          <svg viewBox="0 0 36 36" className="h-9 w-9 -rotate-90">
+            <circle cx="18" cy="18" r={R} fill="none" stroke="rgb(var(--line))" strokeWidth="3" />
+            <circle cx="18" cy="18" r={R} fill="none" stroke={pct < 15 ? 'rgb(var(--danger))' : 'rgb(var(--primary))'} strokeWidth="3" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} />
+          </svg>
+          <Coins size={13} strokeWidth={1.75} className="absolute" />
+        </Link>
+        {low.map((n) => (
+          <Link key={n.href} href={n.href} className={btn(isOn(n.href))} title={n.label} aria-label={n.label}>
+            <n.icon size={18} strokeWidth={1.5} />
+          </Link>
+        ))}
+        <button className={btn(false)} title={tr('Đổi giao diện sáng tối', 'Toggle theme')} aria-label={tr('Đổi giao diện sáng tối', 'Toggle theme')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+          {theme === 'dark' ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
+        </button>
+        {me && (
+          <button
+            className="mt-1 rounded-full transition-opacity hover:opacity-80"
+            title={`${me.user.displayName} · ${tr('Đăng xuất', 'Sign out')}`}
+            aria-label={tr('Đăng xuất', 'Sign out')}
+            onClick={async () => {
+              if (!confirm(tr('Đăng xuất khỏi Baochat?', 'Sign out of Baochat?'))) return;
+              await api('/api/auth/logout', { method: 'POST' });
+              window.location.href = '/login';
+            }}
+          >
+            <Avatar name={me.user.displayName} url={me.user.avatarUrl} size={34} />
+          </button>
+        )}
+      </div>
+    </nav>
+  );
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const { me, loading, tr } = useApp();
   const [open, setOpen] = useState(false);
+  const [panelOn, setPanelOn] = useState(true);
   const pathname = usePathname();
+  const isChat = pathname === '/' || pathname.startsWith('/c/');
 
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('bc_panel') === '0') setPanelOn(false);
+    } catch {
+      /* bỏ qua */
+    }
+  }, []);
+  const togglePanel = () =>
+    setPanelOn((o) => {
+      try {
+        localStorage.setItem('bc_panel', o ? '0' : '1');
+      } catch {
+        /* bỏ qua */
+      }
+      return !o;
+    });
 
   // Cookie hết hạn/bị khóa: xóa cookie rồi về trang đăng nhập (tránh vòng lặp redirect với middleware)
   useEffect(() => {
@@ -379,9 +512,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-[100dvh] overflow-hidden">
-      <aside className="hide-in-focus hidden w-64 shrink-0 border-r border-line lg:block">
-        <Sidebar />
-      </aside>
+      <Rail panelOn={panelOn && isChat} onTogglePanel={togglePanel} />
+      {isChat && panelOn && (
+        <aside className="hide-in-focus hidden w-72 shrink-0 border-r border-line lg:block">
+          <Sidebar variant="panel" />
+        </aside>
+      )}
 
       <AnimatePresence>
         {open && (

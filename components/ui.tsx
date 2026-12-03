@@ -104,10 +104,10 @@ export function Page({ title, subtitle, actions, children, wide = false }: { tit
   return (
     <div className="h-full overflow-y-auto">
       <div className={`mx-auto w-full px-4 py-8 sm:px-8 sm:py-10 ${wide ? 'max-w-6xl' : 'max-w-4xl'}`}>
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-medium">{title}</h1>
-            {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-6">
+          <div className="min-w-0">
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+            {subtitle && <p className="mt-2 max-w-2xl text-sm leading-6 text-muted sm:text-[15px]">{subtitle}</p>}
           </div>
           {actions}
         </div>
@@ -119,9 +119,9 @@ export function Page({ title, subtitle, actions, children, wide = false }: { tit
 
 export function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="card mb-4 p-6">
-      <h2 className="text-sm font-medium">{title}</h2>
-      {hint && <p className="mt-0.5 text-sm text-muted">{hint}</p>}
+    <section className="card mb-4 p-5 sm:p-6">
+      <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+      {hint && <p className="mt-1 text-sm leading-6 text-muted">{hint}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );

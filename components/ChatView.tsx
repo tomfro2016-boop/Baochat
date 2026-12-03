@@ -923,7 +923,7 @@ export default function ChatView() {
               {me?.announcements?.length ? (
                 <div className="mt-6 w-full space-y-2">
                   {me.announcements.map((a) => (
-                    <div key={a.id} className="flex gap-3 border-l-2 border-primary bg-surface px-4 py-3 text-sm">
+                    <div key={a.id} className="flex gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
                       <Megaphone size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-primary" />
                       <div>
                         <p className="font-medium">{a.title}</p>
@@ -996,7 +996,7 @@ export default function ChatView() {
                     ) : (
                       m.content && (
                         <div className="group relative max-w-[85%]">
-                          <div className="whitespace-pre-wrap break-words rounded-md border border-line bg-surface px-4 py-3 text-[15px] leading-7 text-ink">{m.content}</div>
+                          <div className="whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-surface2 px-4 py-3 leading-7 text-ink">{m.content}</div>
                           {!busy && !m.id.startsWith('tmp-') && (
                             <button
                               className="icon-btn absolute -left-10 top-1/2 hidden h-8 w-8 -translate-y-1/2 group-hover:inline-flex max-lg:inline-flex max-lg:!-left-9"

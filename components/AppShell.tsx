@@ -35,8 +35,7 @@ function groupLabel(iso: string, tr: (a: string, b: string) => string) {
 
 function NavLink({ n, active, gid, onNavigate }: { n: { href: string; icon: typeof Pin; label: string }; active: boolean; gid: string; onNavigate?: () => void }) {
   return (
-    <Link href={n.href} onClick={onNavigate} className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${active ? 'text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}>
-      {active && <motion.span layoutId={`nav-${gid}`} className="absolute inset-0 rounded-lg bg-surface2" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+    <Link href={n.href} onClick={onNavigate} className={`relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${active ? 'bg-surface2 text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}>
       <n.icon size={16} strokeWidth={1.5} className={`relative ${active ? 'text-primary' : ''}`} /> <span className="relative">{n.label}</span>
     </Link>
   );
@@ -233,9 +232,8 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       <Link
                         href={`/c/${c.id}`}
                         onClick={onNavigate}
-                        className={`conv-row relative block rounded-lg px-3 py-2 pr-9 text-sm transition-colors duration-150 ${activeId === c.id ? 'text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}
+                        className={`conv-row relative block rounded-lg px-3 py-2 pr-9 text-sm transition-colors duration-150 ${activeId === c.id ? 'bg-surface2 text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}
                       >
-                        {activeId === c.id && <motion.span layoutId={`conv-${gid}`} className="absolute inset-0 rounded-lg bg-surface2" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
                         <span className="relative flex items-center gap-1.5 truncate">
                           {c.pinned && <Pin size={11} strokeWidth={1.75} className="shrink-0 text-primary" />}
                           {c.starred && <Star size={11} strokeWidth={1.75} className="shrink-0 fill-current text-primary" />}
@@ -308,7 +306,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               <span className="font-mono text-sm">{t?.unlimited ? '∞' : <CountUp value={t?.balance} />}</span>
             </div>
             <div className="mt-2 h-px bg-line">
-              <motion.div className="h-px bg-primary" initial={false} animate={{ width: `${pct}%` }} transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }} />
+              <motion.div className="h-px w-full origin-left bg-primary" initial={false} animate={{ scaleX: pct / 100 }} transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }} />
             </div>
             {t && !t.unlimited && (t.balance ?? 0) <= 0 && (
               <p className="mt-2 font-mono text-[11px] text-danger">

@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useApp } from './Providers';
 
-const GO: Record<string, string> = { h: '/', s: '/studio', w: '/tools', l: '/life', c: '/care', r: '/rooms', p: '/personalize', t: '/tokens', e: '/settings' };
+const GO: Record<string, string> = { h: '/', s: '/studio', w: '/tools', b: '/toolbox', i: '/stats', l: '/life', c: '/care', r: '/rooms', p: '/personalize', t: '/tokens', e: '/settings' };
 
 function typing(t: EventTarget | null) {
   const el = t as HTMLElement | null;
@@ -70,6 +70,8 @@ export default function Shortcuts() {
     [['G', 'H'], tr('Đi tới Trang chủ', 'Go to Home')],
     [['G', 'S'], tr('Đi tới Studio', 'Go to Studio')],
     [['G', 'W'], tr('Đi tới Công cụ viết', 'Go to Writing tools')],
+    [['G', 'B'], tr('Đi tới Hộp đồ nghề', 'Go to Toolbox')],
+    [['G', 'I'], tr('Đi tới Thống kê', 'Go to Statistics')],
     [['G', 'L'], tr('Đi tới Sổ tay', 'Go to Notebook')],
     [['G', 'C'], tr('Đi tới Tiện ích', 'Go to Toolkit')],
     [['G', 'R'], tr('Đi tới Phòng AI', 'Go to AI rooms')],

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
+import { BarChart3, Wrench, BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 
@@ -48,6 +48,8 @@ export default function CommandPalette() {
       { id: 'life', label: tr('Sổ tay', 'Notebook'), icon: BookOpen, href: '/life' },
       { id: 'care', label: tr('Tiện ích đời sống', 'Life toolkit'), icon: HeartPulse, href: '/care' },
       { id: 'rooms', label: tr('Phòng AI', 'AI rooms'), icon: Users, href: '/rooms' },
+      { id: 'toolbox', label: tr('Hộp đồ nghề', 'Toolbox'), icon: Wrench, href: '/toolbox' },
+      { id: 'stats', label: tr('Thống kê', 'Statistics'), icon: BarChart3, href: '/stats' },
       { id: 'tools', label: tr('Công cụ viết', 'Writing tools'), icon: PenLine, href: '/tools' },
       { id: 'personalize', label: tr('Cá nhân hóa', 'Personalize'), icon: SlidersHorizontal, href: '/personalize' },
       { id: 'tokens', label: tr('Token', 'Tokens'), icon: Coins, href: '/tokens' },

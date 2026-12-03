@@ -27,6 +27,14 @@ import { api, ApiErr } from '@/lib/client/api';
 import { buildPreviewHtml, timeAgo } from '@/lib/client/util';
 
 type Kind = 'website' | 'document' | 'presentation' | 'spreadsheet';
+
+const TEMPLATES: Record<Kind, string[]> = {
+  website: ['Trang giới thiệu quán cà phê: menu, giờ mở cửa, bản đồ, form đặt bàn', 'Landing page bán khóa học tiếng Anh online, có bảng giá và câu hỏi thường gặp', 'Trang portfolio cho lập trình viên: dự án, kỹ năng, liên hệ', 'Trang đặt lịch cho tiệm cắt tóc, có bảng dịch vụ và giá'],
+  document: ['Hợp đồng thuê nhà đơn giản, có chỗ trống để điền thông tin', 'Báo cáo công việc tuần: kết quả, vướng mắc, kế hoạch tuần sau', 'CV một trang cho vị trí nhân viên kinh doanh', 'Đơn xin nghỉ phép trang trọng'],
+  presentation: ['Thuyết trình 10 slide giới thiệu dự án khởi nghiệp trà sữa', 'Slide báo cáo kết quả kinh doanh quý, có số liệu minh họa', 'Bài giảng 8 slide về an toàn mạng cho học sinh', 'Pitch 6 slide gọi vốn cho ứng dụng giao đồ ăn'],
+  spreadsheet: ['Bảng theo dõi chi tiêu hàng tháng có tổng theo danh mục', 'Bảng chấm công nhân viên 30 ngày, tính tổng giờ', 'Danh sách khách hàng và công nợ, tự cộng tổng', 'Kế hoạch học tập theo tuần có cột tiến độ'],
+};
+
 type Cell = string | number | boolean | null;
 type Slide = { title: string; bullets: string[]; notes?: string };
 type Payload = any;
@@ -679,6 +687,13 @@ export default function StudioPage() {
         <div className="space-y-5">
           <div className="card p-4">
             <p className="mb-3 text-sm text-muted">{tr(meta.hintVi, meta.hintEn)}</p>
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              {TEMPLATES[kind].map((t) => (
+                <button key={t} type="button" className="chip max-w-full truncate transition-colors hover:text-ink" title={t} onClick={() => setPrompt(t)}>
+                  {t.length > 44 ? `${t.slice(0, 44)}…` : t}
+                </button>
+              ))}
+            </div>
             <div className="space-y-3">
               <textarea
                 className="input min-h-[130px] resize-y"

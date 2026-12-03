@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Archive, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
@@ -112,7 +112,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const nav = [
     { href: '/studio', icon: Wand2, label: 'Studio' },
     { href: '/tools', icon: PenLine, label: tr('Công cụ viết', 'Writing tools') },
+    { href: '/toolbox', icon: Wrench, label: tr('Hộp đồ nghề', 'Toolbox') },
     { href: '/life', icon: BookOpen, label: tr('Sổ tay', 'Notebook') },
+    { href: '/stats', icon: BarChart3, label: tr('Thống kê', 'Statistics') },
     { href: '/care', icon: HeartPulse, label: tr('Tiện ích', 'Toolkit') },
     { href: '/rooms', icon: Users, label: tr('Phòng AI', 'AI rooms') },
     { href: '/personalize', icon: SlidersHorizontal, label: tr('Cá nhân hóa', 'Personalize') },

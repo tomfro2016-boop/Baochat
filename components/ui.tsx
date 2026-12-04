@@ -106,7 +106,7 @@ export function Page({ title, subtitle, actions, children, wide = false }: { tit
       <div className={`mx-auto w-full px-4 py-8 sm:px-8 sm:py-10 ${wide ? 'max-w-6xl' : 'max-w-4xl'}`}>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-6">
           <div className="min-w-0">
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+            <h1 className="font-display text-3xl font-medium sm:text-4xl">{title}</h1>
             {subtitle && <p className="mt-2 max-w-2xl text-sm leading-6 text-muted sm:text-[15px]">{subtitle}</p>}
           </div>
           {actions}

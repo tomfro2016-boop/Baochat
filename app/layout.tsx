@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Be_Vietnam_Pro, JetBrains_Mono } from 'next/font/google';
+import { Be_Vietnam_Pro, JetBrains_Mono, Source_Serif_4 } from 'next/font/google';
 import 'highlight.js/styles/github-dark.css';
 import './globals.css';
 import Providers from '@/components/Providers';
 
 const sans = Be_Vietnam_Pro({ subsets: ['latin', 'vietnamese'], weight: ['300', '400', '500', '600', '700'], variable: '--font-sans', display: 'swap' });
+const serif = Source_Serif_4({ subsets: ['latin', 'vietnamese'], weight: ['400', '500', '600'], variable: '--font-serif', display: 'swap' });
 const mono = JetBrains_Mono({ subsets: ['latin', 'vietnamese'], variable: '--font-mono', display: 'swap' });
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0E0F16',
+  themeColor: '#F9F6F0',
 };
 
 // Áp dụng theme trước khi React hydrate để tránh nháy màu.
@@ -24,7 +25,7 @@ const themeScript = `try{var t=localStorage.getItem('bc_theme');if(t){document.d
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" data-theme="dark" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="vi" data-theme="light" className={`${sans.variable} ${serif.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

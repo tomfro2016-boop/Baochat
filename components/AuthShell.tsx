@@ -12,14 +12,14 @@ export default function AuthShell({ title, subtitle, children, footer }: { title
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Cột trái: bản xem trước thật của sản phẩm */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-surface px-12 py-10 lg:flex">
+      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-surface2 px-12 py-10 lg:flex">
         <Magnetic className="relative self-start">
           <Link href="/">
             <Logo size={32} />
           </Link>
         </Magnetic>
         <div className="relative space-y-8">
-          <h2 className="max-w-md text-4xl font-semibold leading-[1.15] tracking-tight">
+          <h2 className="font-display max-w-md text-5xl font-medium leading-[1.1]">
             {lang === 'vi' ? 'Một nơi cho mọi việc bạn nhờ AI làm.' : 'One place for everything you ask AI to do.'}
           </h2>
           <div className="max-w-md space-y-3 rounded-2xl border border-line bg-bg p-4 shadow-lg">

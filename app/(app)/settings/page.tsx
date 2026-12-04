@@ -9,7 +9,7 @@ import { useApp, type Mode } from '@/components/Providers';
 import { api } from '@/lib/client/api';
 import SettingsExtras from '@/components/SettingsExtras';
 
-const ACCENTS = ['#7C6CFF', '#3B82F6', '#06B6D4', '#10B981', '#84CC16', '#F5A623', '#F4623A', '#EC4899', '#A8A29E'];
+const ACCENTS = ['#C2562E', '#B8860B', '#5B7F3A', '#2F7F79', '#3B6EA5', '#6D5A9C', '#B5476B', '#57534E'];
 const MODES: { id: Mode; vi: string; en: string }[] = [
   { id: 'serious', vi: 'Nghiêm túc', en: 'Serious' },
   { id: 'casual', vi: 'Bình thường', en: 'Casual' },

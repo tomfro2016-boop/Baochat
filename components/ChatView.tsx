@@ -915,7 +915,7 @@ export default function ChatView() {
             <div className="stagger relative pb-6 pt-6 sm:pt-16">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.png" alt="" width={56} height={56} className="h-14 w-14" />
-              <h1 className="mt-5 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
+              <h1 className="font-display mt-5 text-4xl font-medium leading-tight sm:text-6xl">
                 {tr('Xin chào', 'Hello')}{me?.user.displayName ? `, ${me.user.displayName.split(' ').slice(-1)[0]}` : ''}
               </h1>
               <p className="mt-2 text-lg text-muted sm:text-xl">{tr('Hôm nay bạn muốn làm gì?', 'What would you like to do today?')}</p>

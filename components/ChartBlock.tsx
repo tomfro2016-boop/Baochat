@@ -4,7 +4,7 @@
 type Series = { name?: string; values: number[] };
 type Spec = { type: 'bar' | 'line' | 'pie'; title?: string; labels: string[]; series: Series[] };
 
-const COLORS = ['#7C6CFF', '#4DA3A0', '#C8553D', '#7A8CC2', '#8FB569', '#B8869E'];
+const COLORS = ['#C2562E', '#4DA3A0', '#C8553D', '#7A8CC2', '#8FB569', '#B8869E'];
 
 export function parseChart(raw: string): Spec | null {
   try {

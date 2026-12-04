@@ -5,9 +5,9 @@ export function hexToTriple(hex: string): [number, number, number] {
 
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
-export const DEFAULT_ACCENT = '#7C6CFF';
+export const DEFAULT_ACCENT = '#C2562E';
 /** Màu mặc định của các bản trước: coi như chưa chọn màu để người dùng cũ nhận giao diện mới. */
-export const LEGACY_ACCENTS = ['#7867FF', '#F0A528'];
+export const LEGACY_ACCENTS = ['#7867FF', '#F0A528', '#7C6CFF'];
 export const isLegacyAccent = (hex: string) => LEGACY_ACCENTS.includes((hex || '').toUpperCase());
 
 /** Từ màu nhấn người dùng chọn -> bộ biến CSS primary/accent/on-primary phù hợp theme. */

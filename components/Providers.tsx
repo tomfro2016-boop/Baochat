@@ -80,8 +80,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
   const [lang, setLangState] = useState<Lang>('vi');
-  const [theme, setThemeState] = useState<'dark' | 'light'>('dark');
-  const [accent, setAccentState] = useState('#7C6CFF');
+  const [theme, setThemeState] = useState<'dark' | 'light'>('light');
+  const [accent, setAccentState] = useState('#C2562E');
   const [convVersion, setConvVersion] = useState(0);
 
   // Khôi phục tuỳ chọn tạm thời (trang chưa đăng nhập)
@@ -110,7 +110,18 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       } catch {}
       setMe(data);
       setLangState(data.user.uiLang);
-      setThemeState(data.user.theme);
+      let th = data.user.theme;
+      try {
+        // Giao diện giấy ấm mặc định sáng: chuyển một lần, sau đó tôn trọng lựa chọn của bạn
+        if (!localStorage.getItem('bc_paper')) {
+          localStorage.setItem('bc_paper', '1');
+          if (th === 'dark') {
+            th = 'light';
+            api('/api/me', { method: 'PATCH', body: { theme: 'light' } }).catch(() => {});
+          }
+        }
+      } catch {}
+      setThemeState(th);
       setAccentState(data.user.accent);
     } catch (e) {
       // Mất mạng (không phải bị đăng xuất): dùng bản hồ sơ đã lưu để vẫn mở được Sổ tay

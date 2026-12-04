@@ -40,6 +40,7 @@ import Markdown from './Markdown';
 import Canvas from './Canvas';
 import VoiceMenu from './VoiceMenu';
 import PromptTools from './PromptTools';
+import Tilt from './Tilt';
 import { getVoicePrefs, SPEED_RATE } from '@/lib/client/prefs';
 import { useAppName } from '@/lib/client/useAppName';
 import { PRESETS } from '@/lib/ai/presets';
@@ -936,18 +937,19 @@ export default function ChatView() {
 
               <div className="hide-in-focus relative mt-8 grid gap-2 sm:grid-cols-2">
                 {suggestions.map((sg) => (
+                  <Tilt key={sg.t}>
                   <button
-                    key={sg.t}
                     onClick={() => {
                       setInput(sg.t);
                       if (sg.search && me?.features.search) setSearch(true);
                       taRef.current?.focus();
                     }}
-                    className="group flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-left text-sm transition duration-150 hover:-translate-y-0.5 hover:border-primary/60 hover:bg-surface2"
+                    className="group flex h-full w-full items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-left text-sm transition-colors duration-150 hover:border-primary/60 hover:bg-surface2"
                   >
                     <sg.icon size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-primary" />
                     <span className="flex-1 text-muted transition-colors group-hover:text-ink">{sg.t}</span>
                   </button>
+                  </Tilt>
                 ))}
               </div>
             </div>

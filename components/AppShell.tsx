@@ -14,6 +14,9 @@ import GuestBar from './GuestBar';
 import HabitWatcher from './HabitWatcher';
 import FocusMode from './FocusMode';
 import Shortcuts from './Shortcuts';
+import QuickNote from './QuickNote';
+import Interactions from './Interactions';
+import { pctColor } from '@/lib/client/pm';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 import { timeAgo } from '@/lib/client/util';
@@ -309,8 +312,8 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
               <span className="mono-label">token</span>
               <span className="font-mono text-sm">{t?.unlimited ? '∞' : <CountUp value={t?.balance} />}</span>
             </div>
-            <div className="mt-2 h-px bg-line">
-              <motion.div className="h-px w-full origin-left bg-primary" initial={false} animate={{ scaleX: pct / 100 }} transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }} />
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
+              <motion.div className="h-full w-full origin-left rounded-full" style={{ backgroundColor: pctColor(pct) }} initial={false} animate={{ scaleX: pct / 100 }} transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }} />
             </div>
             {t && !t.unlimited && (t.balance ?? 0) <= 0 && (
               <p className="mt-2 font-mono text-[11px] text-danger">
@@ -418,6 +421,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <CommandPalette />
       <FocusMode />
       <Shortcuts />
+      <QuickNote />
+      <Interactions />
     </div>
   );
 }

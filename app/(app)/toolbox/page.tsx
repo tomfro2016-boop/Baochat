@@ -5,6 +5,7 @@ import { Check, Copy, Pause, Play, RotateCcw, Trash2, Volume2 } from 'lucide-rea
 import { Page, Section } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { numberToVietnamese } from '@/lib/client/vnWords';
+import { burst } from '@/lib/client/pm';
 
 type Tab = 'focus' | 'calc' | 'units' | 'dates' | 'text';
 
@@ -106,6 +107,7 @@ function Focus() {
       if (l <= 0) {
         setRunning(false);
         beep();
+        burst(window.innerWidth / 2, window.innerHeight / 3);
         if (mode === 'focus') {
           setDone((d) => {
             ls.set(`bc_pomo_${todayKey()}`, d + 1);
@@ -243,7 +245,7 @@ function Focus() {
             {tasks.length === 0 && <li className="text-sm text-muted">{tr('Chưa có việc nào.', 'No tasks yet.')}</li>}
             {tasks.map((t) => (
               <li key={t.id} className="group flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={t.ok} onChange={() => saveTasks(tasks.map((x) => (x.id === t.id ? { ...x, ok: !x.ok } : x)))} />
+                <input type="checkbox" checked={t.ok} onChange={(e) => { if (!t.ok) { const r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 26); } saveTasks(tasks.map((x) => (x.id === t.id ? { ...x, ok: !x.ok } : x))); }} />
                 <span className={`flex-1 ${t.ok ? 'text-muted line-through' : ''}`}>{t.t}</span>
                 <button className="text-muted opacity-0 hover:text-danger group-hover:opacity-100 max-lg:opacity-100" onClick={() => saveTasks(tasks.filter((x) => x.id !== t.id))} aria-label="Delete"><Trash2 size={13} /></button>
               </li>

@@ -412,9 +412,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <AnimatePresence>
         {open && (
           <>
-            <motion.div className="fixed inset-0 z-40 bg-black/50 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
+            <motion.div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
             <motion.aside
-              className="fixed inset-y-0 left-0 z-50 w-[82%] max-w-xs border-r border-line lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 w-[86%] max-w-[22rem] overflow-hidden border-r border-line bg-surface shadow-2xl lg:hidden"
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
@@ -423,7 +423,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <button className="icon-btn absolute right-2 top-3 z-10" onClick={() => setOpen(false)} aria-label="Close">
                 <X size={16} strokeWidth={1.5} />
               </button>
-              <Sidebar onNavigate={() => setOpen(false)} />
+              <div className="h-full" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}><Sidebar onNavigate={() => setOpen(false)} /></div>
             </motion.aside>
           </>
         )}
@@ -431,7 +431,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="hide-in-focus mobile-top flex h-12 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 lg:hidden">
-          <Logo size={26} />
+          <button className="icon-btn !h-10 !w-10 -ml-1" onClick={() => setOpen(true)} aria-label={tr('Mở menu', 'Open menu')}><Menu size={22} strokeWidth={1.75} /></button>
           <span className="font-display min-w-0 flex-1 truncate text-lg">{mobileTitle(pathname, tr)}</span>
           <Link href="/" className="icon-btn !h-9 !w-9" aria-label={tr('Cuộc trò chuyện mới', 'New chat')}><Plus size={19} strokeWidth={1.75} /></Link>
         </header>

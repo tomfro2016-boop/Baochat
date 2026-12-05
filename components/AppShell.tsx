@@ -16,7 +16,6 @@ import FocusMode from './FocusMode';
 import Shortcuts from './Shortcuts';
 import QuickNote from './QuickNote';
 import Interactions from './Interactions';
-import MobileNav from './MobileNav';
 import { pctColor } from '@/lib/client/pm';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
@@ -436,7 +435,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/" className="icon-btn !h-9 !w-9" aria-label={tr('Cuộc trò chuyện mới', 'New chat')}><Plus size={19} strokeWidth={1.75} /></Link>
         </header>
         <main className="flex min-h-0 flex-1 flex-col"><GuestBar /><HabitWatcher /><ReminderWatcher /><NudgeBar /><div className="min-h-0 flex-1">{children}</div></main>
-        <MobileNav onMenu={() => setOpen(true)} />
       </div>
       <CommandPalette />
       <FocusMode />

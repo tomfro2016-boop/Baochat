@@ -935,9 +935,9 @@ export default function ChatView() {
                 </div>
               ) : null}
 
-              <div className="hide-in-focus no-scrollbar relative -mx-4 mt-8 flex snap-x gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
+              <div className="hide-in-focus relative mt-6 grid gap-2 sm:mt-8 sm:grid-cols-2">
                 {suggestions.map((sg) => (
-                  <div key={sg.t} className="w-[78%] shrink-0 snap-start sm:w-auto"><Tilt>
+                  <div key={sg.t}><Tilt>
                   <button
                     onClick={() => {
                       setInput(sg.t);

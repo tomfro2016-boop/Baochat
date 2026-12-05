@@ -10,7 +10,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 const body = z.object({
-  action: z.enum(['rewrite', 'shorten', 'expand', 'proofread', 'translate', 'summarize', 'email', 'titles', 'explain']),
+  action: z.enum(['rewrite', 'shorten', 'expand', 'proofread', 'translate', 'summarize', 'email', 'titles', 'explain', 'names', 'social', 'checklist']),
   text: z.string().trim().min(1, 'Hãy nhập nội dung').max(12000),
   tone: z.enum(['formal', 'friendly', 'persuasive', 'neutral', 'funny']).optional(),
   lang: z.enum(['vi', 'en', 'ja', 'ko', 'zh', 'fr', 'de', 'es']).optional(),
@@ -48,6 +48,12 @@ function system(b: z.infer<typeof body>): string {
       return `Soạn một email hoàn chỉnh theo giọng ${tone} từ ý chính người dùng ghi. Gồm dòng "Tiêu đề:", lời chào, nội dung ngắn gọn rõ ràng, lời kết, chữ ký để trống "[Tên của bạn]". Dùng ngôn ngữ của ý chính. Không bịa thông tin cụ thể (ngày, số tiền) nếu người dùng chưa nêu; dùng [chỗ trống] để họ tự điền.`;
     case 'titles':
       return 'Đề xuất 10 tiêu đề hấp dẫn cho nội dung này, chia 3 nhóm: ngắn gọn, gợi tò mò, rõ lợi ích. Mỗi dòng một tiêu đề, đánh số. Không giải thích dài.';
+    case 'names':
+      return 'Dựa trên mô tả của người dùng, đề xuất 12 ý tưởng tên (sản phẩm, dự án, thương hiệu hoặc kênh) chia 3 nhóm: ngắn dễ nhớ, mô tả rõ, sáng tạo/chơi chữ. Mỗi tên kèm 1 câu giải thích ý nghĩa. Với mỗi nhóm thêm 1 slogan gợi ý. Không khẳng định tên đã/chưa có người dùng; nhắc người dùng tự kiểm tra trùng lặp và tên miền. Dùng ngôn ngữ của mô tả.';
+    case 'social':
+      return `Viết 3 phiên bản bài đăng mạng xã hội theo giọng ${tone} từ ý người dùng: (1) ngắn dưới 280 ký tự, (2) vừa cho Facebook/LinkedIn, (3) kiểu kể chuyện. Mỗi bản thêm 3-5 hashtag phù hợp. Không bịa số liệu hay sự kiện. Dùng ngôn ngữ của ý gốc.`;
+    case 'checklist':
+      return 'Biến văn bản thành checklist hành động: nhóm theo giai đoạn hoặc chủ đề với tiêu đề "###", mỗi việc một dòng dạng "- [ ] ..." bắt đầu bằng động từ, ghi rõ người/hạn nếu văn bản có nhắc. Cuối cùng thêm mục "### Còn thiếu thông tin" liệt kê điều chưa rõ. Chỉ dựa vào nội dung cung cấp, không bịa.';
     case 'explain':
       return 'Giải thích nội dung này thật dễ hiểu như đang nói với người mới bắt đầu: dùng ví dụ đời thường, tránh thuật ngữ hoặc giải thích ngay khi dùng. Kết thúc bằng 1 câu hỏi tự kiểm tra. Tiếng Việt.';
   }

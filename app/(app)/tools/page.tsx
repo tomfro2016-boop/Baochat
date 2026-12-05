@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Copy, Download, History, Languages, ListChecks, Mail, Minimize2, Maximize2, PenLine, SpellCheck, Trash2, Type, Lightbulb } from 'lucide-react';
+import { Check, Copy, Download, History, Languages, ListChecks, Mail, Minimize2, Maximize2, PenLine, SpellCheck, Trash2, Type, Lightbulb, Sparkles, Share2, ListTodo } from 'lucide-react';
 import { ErrorNote, Page, Spinner } from '@/components/ui';
 import Markdown from '@/components/Markdown';
 import { useApp } from '@/components/Providers';
 import { api } from '@/lib/client/api';
 
-type Action = 'rewrite' | 'shorten' | 'expand' | 'proofread' | 'translate' | 'summarize' | 'email' | 'titles' | 'explain';
+type Action = 'rewrite' | 'shorten' | 'expand' | 'proofread' | 'translate' | 'summarize' | 'email' | 'titles' | 'explain' | 'names' | 'social' | 'checklist';
 const TOOLS: { id: Action; vi: string; en: string; hint: string; icon: typeof PenLine; tone?: boolean; lang?: boolean }[] = [
   { id: 'rewrite', vi: 'Viết lại', en: 'Rewrite', hint: 'Đổi giọng văn, giữ nguyên ý', icon: PenLine, tone: true },
   { id: 'shorten', vi: 'Rút gọn', en: 'Shorten', hint: 'Còn khoảng một nửa độ dài', icon: Minimize2 },
@@ -17,6 +17,9 @@ const TOOLS: { id: Action; vi: string; en: string; hint: string; icon: typeof Pe
   { id: 'summarize', vi: 'Tóm tắt', en: 'Summarize', hint: 'Dán văn bản hoặc một đường link', icon: ListChecks },
   { id: 'email', vi: 'Soạn email', en: 'Email', hint: 'Ghi ý chính, nhận email hoàn chỉnh', icon: Mail, tone: true },
   { id: 'titles', vi: 'Gợi ý tiêu đề', en: 'Titles', hint: '10 tiêu đề theo 3 phong cách', icon: Type },
+  { id: 'names', vi: 'Đặt tên & slogan', en: 'Names & slogans', hint: '12 ý tưởng tên kèm slogan', icon: Sparkles },
+  { id: 'social', vi: 'Bài mạng xã hội', en: 'Social post', hint: '3 phiên bản kèm hashtag', icon: Share2, tone: true },
+  { id: 'checklist', vi: 'Văn bản → checklist', en: 'Text to checklist', hint: 'Biến ghi chú thành danh sách việc', icon: ListTodo },
   { id: 'explain', vi: 'Giải thích dễ hiểu', en: 'Explain simply', hint: 'Như đang nói với người mới', icon: Lightbulb },
 ];
 const TONES = [['neutral', 'Trung tính'], ['formal', 'Trang trọng'], ['friendly', 'Thân thiện'], ['persuasive', 'Thuyết phục'], ['funny', 'Vui vẻ']] as const;

@@ -1,57 +1,21 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Copy, Pause, Play, RotateCcw, Trash2, Volume2 } from 'lucide-react';
+import { ArrowLeft, Braces, CalendarClock, CalendarDays, Calculator, Check, Copy, Dices, Heart, KeyRound, Pause, Palette, PenLine, Play, RotateCcw, Ruler, StickyNote, Timer, Trash2, Volume2, type LucideIcon } from 'lucide-react';
 import { Page, Section } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { numberToVietnamese } from '@/lib/client/vnWords';
+import { ls, num, fmt, todayKey, Row, In } from '@/components/toolbox/kit';
 import { burst } from '@/lib/client/pm';
+import Board from '@/components/toolbox/Board';
+import Random from '@/components/toolbox/Random';
+import Events from '@/components/toolbox/Events';
+import ColorTools from '@/components/toolbox/ColorTools';
+import DevTools from '@/components/toolbox/DevTools';
+import WriteExtra from '@/components/toolbox/WriteExtra';
+import LifeCalc from '@/components/toolbox/LifeCalc';
 
-type Tab = 'focus' | 'calc' | 'units' | 'dates' | 'text';
-
-const ls = {
-  get<T>(k: string, d: T): T {
-    try {
-      const v = localStorage.getItem(k);
-      return v ? (JSON.parse(v) as T) : d;
-    } catch {
-      return d;
-    }
-  },
-  set(k: string, v: unknown) {
-    try {
-      localStorage.setItem(k, JSON.stringify(v));
-    } catch {
-      /* bỏ qua */
-    }
-  },
-};
-const num = (s: string) => {
-  const n = parseFloat(s.replace(/,/g, '.'));
-  return Number.isFinite(n) ? n : NaN;
-};
-const fmt = (n: number, d = 0) => (Number.isFinite(n) ? new Intl.NumberFormat('vi-VN', { maximumFractionDigits: d }).format(n) : '—');
-const todayKey = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line py-1.5 text-sm last:border-0">
-      <span className="text-muted">{label}</span>
-      <span className="font-mono tabular-nums">{value}</span>
-    </div>
-  );
-}
-function In({ label, value, onChange, suffix }: { label: string; value: string; onChange: (v: string) => void; suffix?: string }) {
-  return (
-    <label className="block">
-      <span className="label">{label}</span>
-      <div className="relative">
-        <input className="input" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} />
-        {suffix && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">{suffix}</span>}
-      </div>
-    </label>
-  );
-}
+type Tab = 'focus' | 'calc' | 'units' | 'dates' | 'text' | 'board' | 'random' | 'events' | 'color' | 'dev' | 'write' | 'life';
 
 /* ---------- Tập trung: Pomodoro + việc + âm nền ---------- */
 function Focus() {
@@ -433,20 +397,83 @@ function TextTools() {
   );
 }
 
+const GROUPS: { title: [string, string]; items: { k: Tab; icon: LucideIcon; name: [string, string]; desc: [string, string] }[] }[] = [
+  { title: ['Làm việc', 'Work'], items: [
+    { k: 'focus', icon: Timer, name: ['Tập trung', 'Focus'], desc: ['Pomodoro, việc cần xong, âm nền', 'Pomodoro, tasks, sound'] },
+    { k: 'board', icon: StickyNote, name: ['Giấy dán & Kanban', 'Notes & Kanban'], desc: ['Kéo thả giấy ghi chú và bảng việc', 'Drag notes and a task board'] },
+    { k: 'events', icon: CalendarClock, name: ['Thời gian', 'Time'], desc: ['Đếm ngược, giờ thế giới, bản đồ nhiệt', 'Countdown, world clock, heatmap'] },
+    { k: 'write', icon: PenLine, name: ['Soạn thảo', 'Writing'], desc: ['Markdown, đổi kiểu chữ, thử gõ phím', 'Markdown, case, typing test'] },
+  ] },
+  { title: ['Tính toán', 'Calculate'], items: [
+    { k: 'calc', icon: Calculator, name: ['Máy tính nhanh', 'Calculators'], desc: ['Chia tiền, phần trăm, vay vốn', 'Bill split, percent, loans'] },
+    { k: 'units', icon: Ruler, name: ['Đổi đơn vị', 'Units'], desc: ['Độ dài, khối lượng, nhiệt độ…', 'Length, mass, temperature…'] },
+    { k: 'dates', icon: CalendarDays, name: ['Ngày tháng', 'Dates'], desc: ['Khoảng cách và cộng trừ ngày', 'Date differences and math'] },
+    { k: 'life', icon: Heart, name: ['Đời sống', 'Life'], desc: ['GPA, BMI, lịch âm, tuổi', 'GPA, BMI, lunar, age'] },
+  ] },
+  { title: ['Sáng tạo & vui', 'Create & play'], items: [
+    { k: 'random', icon: Dices, name: ['Ngẫu nhiên', 'Random'], desc: ['Vòng quay, xúc xắc, chia nhóm', 'Wheel, dice, teams'] },
+    { k: 'color', icon: Palette, name: ['Màu sắc', 'Color'], desc: ['Bảng màu và kiểm tra tương phản', 'Palette and contrast check'] },
+  ] },
+  { title: ['Cho dân kỹ thuật', 'For developers'], items: [
+    { k: 'dev', icon: Braces, name: ['Công cụ dev', 'Dev tools'], desc: ['JSON, Base64, Regex, so sánh văn bản', 'JSON, Base64, Regex, diff'] },
+    { k: 'text', icon: KeyRound, name: ['Văn bản & mật khẩu', 'Text & passwords'], desc: ['Đếm chữ, tạo mật khẩu, đọc số', 'Counts, passwords, numbers'] },
+  ] },
+];
+
 export default function ToolboxPage() {
   const { tr } = useApp();
-  const [tab, setTab] = useState<Tab>('focus');
-  const tabs: [Tab, string][] = [['focus', tr('Tập trung', 'Focus')], ['calc', tr('Máy tính nhanh', 'Calculators')], ['units', tr('Đổi đơn vị', 'Units')], ['dates', tr('Ngày tháng', 'Dates')], ['text', tr('Văn bản & mật khẩu', 'Text & passwords')]];
+  const [tab, setTab] = useState<Tab | null>(null);
+  useEffect(() => {
+    const h = window.location.hash.slice(1) as Tab;
+    if (GROUPS.some((g) => g.items.some((i) => i.k === h))) setTab(h);
+  }, []);
+  const open = (k: Tab | null) => {
+    setTab(k);
+    history.replaceState(null, '', k ? `#${k}` : window.location.pathname);
+    window.scrollTo({ top: 0 });
+  };
+  const cur = GROUPS.flatMap((g) => g.items).find((i) => i.k === tab);
   return (
-    <Page title={tr('Hộp đồ nghề', 'Toolbox')} subtitle={tr('Công cụ chạy ngay trên máy bạn, không tốn token và dùng được khi mất mạng.', 'Tools that run on your device: no tokens, work offline.')} wide>
-      <div className="seg mb-4 flex-wrap">
-        {tabs.map(([k, l]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}
-      </div>
-      {tab === 'focus' && <Focus />}
-      {tab === 'calc' && <Calc />}
-      {tab === 'units' && <Units />}
-      {tab === 'dates' && <Dates />}
-      {tab === 'text' && <TextTools />}
+    <Page title={tr('Hộp đồ nghề', 'Toolbox')} subtitle={tr('Hơn 30 công cụ chạy ngay trên máy bạn: không tốn token, phần lớn dùng được khi mất mạng.', '30+ tools that run on your device: no tokens, most work offline.')} wide>
+      {!cur ? (
+        <div className="space-y-7">
+          {GROUPS.map((g) => (
+            <section key={g.title[0]}>
+              <p className="mono-label mb-2.5">{tr(g.title[0], g.title[1])}</p>
+              <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {g.items.map((it) => (
+                  <button key={it.k} onClick={() => open(it.k)} className="card group flex flex-col items-start gap-3 p-4 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"><it.icon size={20} /></span>
+                    <span>
+                      <span className="block text-sm font-semibold">{tr(it.name[0], it.name[1])}</span>
+                      <span className="mt-0.5 block text-xs leading-5 text-muted">{tr(it.desc[0], it.desc[1])}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="mb-4 flex items-center gap-3">
+            <button className="btn-ghost !h-9" onClick={() => open(null)}><ArrowLeft size={15} /> {tr('Tất cả công cụ', 'All tools')}</button>
+            <span className="flex items-center gap-2 text-sm font-medium"><cur.icon size={16} className="text-primary" /> {tr(cur.name[0], cur.name[1])}</span>
+          </div>
+          {tab === 'focus' && <Focus />}
+          {tab === 'calc' && <Calc />}
+          {tab === 'units' && <Units />}
+          {tab === 'dates' && <Dates />}
+          {tab === 'text' && <TextTools />}
+          {tab === 'board' && <Board />}
+          {tab === 'random' && <Random />}
+          {tab === 'events' && <Events />}
+          {tab === 'color' && <ColorTools />}
+          {tab === 'dev' && <DevTools />}
+          {tab === 'write' && <WriteExtra />}
+          {tab === 'life' && <LifeCalc />}
+        </>
+      )}
     </Page>
   );
 }

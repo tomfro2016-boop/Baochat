@@ -16,6 +16,7 @@ import FocusMode from './FocusMode';
 import Shortcuts from './Shortcuts';
 import QuickNote from './QuickNote';
 import Interactions from './Interactions';
+import MobileNav from './MobileNav';
 import { pctColor } from '@/lib/client/pm';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
@@ -357,12 +358,31 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
   );
 }
 
+function mobileTitle(p: string, tr: (a: string, b: string) => string) {
+  const m: [string, string][] = [['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
+  return m.find(([k]) => p.startsWith(k))?.[1] ?? 'Baochat';
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const { me, loading, tr } = useApp();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => setOpen(false), [pathname]);
+  // Vuốt từ mép trái màn hình để mở menu (điện thoại)
+  useEffect(() => {
+    let sx = 0, sy = 0, on = false;
+    const ts = (e: TouchEvent) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; on = sx < 22; };
+    const te = (e: TouchEvent) => {
+      if (!on) return;
+      const t = e.changedTouches[0];
+      if (t.clientX - sx > 70 && Math.abs(t.clientY - sy) < 50 && window.innerWidth < 1024) setOpen(true);
+      on = false;
+    };
+    window.addEventListener('touchstart', ts, { passive: true });
+    window.addEventListener('touchend', te, { passive: true });
+    return () => { window.removeEventListener('touchstart', ts); window.removeEventListener('touchend', te); };
+  }, []);
   // Cookie hết hạn/bị khóa: xóa cookie rồi về trang đăng nhập (tránh vòng lặp redirect với middleware)
   useEffect(() => {
     if (!loading && !me) {
@@ -410,13 +430,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </AnimatePresence>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 items-center gap-2 border-b border-line px-3 lg:hidden">
-          <button className="icon-btn" onClick={() => setOpen(true)} aria-label={tr('Mở menu', 'Open menu')}>
-            <Menu size={18} strokeWidth={1.5} />
-          </button>
+        <header className="hide-in-focus mobile-top flex h-12 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 lg:hidden">
           <Logo size={26} />
+          <span className="font-display min-w-0 flex-1 truncate text-lg">{mobileTitle(pathname, tr)}</span>
+          <Link href="/" className="icon-btn !h-9 !w-9" aria-label={tr('Cuộc trò chuyện mới', 'New chat')}><Plus size={19} strokeWidth={1.75} /></Link>
         </header>
         <main className="flex min-h-0 flex-1 flex-col"><GuestBar /><HabitWatcher /><ReminderWatcher /><NudgeBar /><div className="min-h-0 flex-1">{children}</div></main>
+        <MobileNav onMenu={() => setOpen(true)} />
       </div>
       <CommandPalette />
       <FocusMode />

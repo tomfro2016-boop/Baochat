@@ -294,3 +294,21 @@ html[data-focus='1'] .hide-in-focus { display: none !important; }
   font-family: var(--font-serif), Georgia, 'Times New Roman', serif;
   letter-spacing: -0.01em;
 }
+
+
+/* ===== Điện thoại ===== */
+html { -webkit-tap-highlight-color: transparent; }
+body { overscroll-behavior-y: none; }
+.mobile-nav { padding-bottom: env(safe-area-inset-bottom); }
+.mobile-top { padding-top: env(safe-area-inset-top); height: calc(3rem + env(safe-area-inset-top)); }
+@media (max-width: 1023px) {
+  /* 16px để iOS không tự phóng to khi chạm vào ô nhập */
+  .input, textarea, select { font-size: 16px; }
+  .icon-btn { height: 2.25rem; width: 2.25rem; }
+  .btn { min-height: 2.5rem; }
+  .seg button { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+  .card { border-radius: 0.9rem; }
+  .composer-wrap { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

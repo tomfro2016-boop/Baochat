@@ -916,7 +916,7 @@ export default function ChatView() {
             <div className="stagger relative pb-6 pt-6 sm:pt-16">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.png" alt="" width={56} height={56} className="h-14 w-14" />
-              <h1 className="font-display mt-5 text-4xl font-medium leading-tight sm:text-6xl">
+              <h1 className="font-display mt-4 text-3xl font-medium leading-tight sm:mt-5 sm:text-6xl">
                 {tr('Xin chào', 'Hello')}{me?.user.displayName ? `, ${me.user.displayName.split(' ').slice(-1)[0]}` : ''}
               </h1>
               <p className="mt-2 text-lg text-muted sm:text-xl">{tr('Hôm nay bạn muốn làm gì?', 'What would you like to do today?')}</p>
@@ -935,9 +935,9 @@ export default function ChatView() {
                 </div>
               ) : null}
 
-              <div className="hide-in-focus relative mt-8 grid gap-2 sm:grid-cols-2">
+              <div className="hide-in-focus no-scrollbar relative -mx-4 mt-8 flex snap-x gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
                 {suggestions.map((sg) => (
-                  <Tilt key={sg.t}>
+                  <div key={sg.t} className="w-[78%] shrink-0 snap-start sm:w-auto"><Tilt>
                   <button
                     onClick={() => {
                       setInput(sg.t);
@@ -949,7 +949,7 @@ export default function ChatView() {
                     <sg.icon size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-primary" />
                     <span className="flex-1 text-muted transition-colors group-hover:text-ink">{sg.t}</span>
                   </button>
-                  </Tilt>
+                  </Tilt></div>
                 ))}
               </div>
             </div>
@@ -1086,7 +1086,7 @@ export default function ChatView() {
       )}
 
       {/* Ô nhập liệu */}
-      <div className="border-t border-line bg-bg px-3 pb-3 pt-3 sm:px-6">
+      <div className="composer-wrap border-t border-line bg-bg px-3 pb-3 pt-3 sm:px-6">
         <div className="mx-auto w-full max-w-[var(--chat-w)] space-y-2">
           {outOfTokens && tokens && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm">

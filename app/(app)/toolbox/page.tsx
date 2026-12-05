@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Braces, CalendarClock, CalendarDays, Calculator, Check, Copy, Dices, Heart, KeyRound, Pause, Palette, PenLine, Play, RotateCcw, Ruler, StickyNote, Timer, Trash2, Volume2, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Braces, CalendarClock, CalendarDays, Calculator, Check, Copy, Dices, Heart, KeyRound, Pause, Palette, PenLine, Play, RotateCcw, Ruler, StickyNote, Timer, Trash2, Volume2, GraduationCap, Leaf, Wallet, type LucideIcon } from 'lucide-react';
 import { Page, Section } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { numberToVietnamese } from '@/lib/client/vnWords';
@@ -14,8 +14,11 @@ import ColorTools from '@/components/toolbox/ColorTools';
 import DevTools from '@/components/toolbox/DevTools';
 import WriteExtra from '@/components/toolbox/WriteExtra';
 import LifeCalc from '@/components/toolbox/LifeCalc';
+import Study from '@/components/toolbox/Study';
+import Wellness from '@/components/toolbox/Wellness';
+import Money from '@/components/toolbox/Money';
 
-type Tab = 'focus' | 'calc' | 'units' | 'dates' | 'text' | 'board' | 'random' | 'events' | 'color' | 'dev' | 'write' | 'life';
+type Tab = 'focus' | 'calc' | 'units' | 'dates' | 'text' | 'board' | 'random' | 'events' | 'color' | 'dev' | 'write' | 'life' | 'study' | 'well' | 'money';
 
 /* ---------- Tập trung: Pomodoro + việc + âm nền ---------- */
 function Focus() {
@@ -402,12 +405,15 @@ const GROUPS: { title: [string, string]; items: { k: Tab; icon: LucideIcon; name
     { k: 'focus', icon: Timer, name: ['Tập trung', 'Focus'], desc: ['Pomodoro, việc cần xong, âm nền', 'Pomodoro, tasks, sound'] },
     { k: 'board', icon: StickyNote, name: ['Giấy dán & Kanban', 'Notes & Kanban'], desc: ['Kéo thả giấy ghi chú và bảng việc', 'Drag notes and a task board'] },
     { k: 'events', icon: CalendarClock, name: ['Thời gian', 'Time'], desc: ['Đếm ngược, giờ thế giới, bản đồ nhiệt', 'Countdown, world clock, heatmap'] },
+    { k: 'study', icon: GraduationCap, name: ['Ôn thẻ ghi nhớ', 'Flashcards'], desc: ['Lặp lại ngắt quãng kiểu Leitner', 'Spaced repetition'] },
     { k: 'write', icon: PenLine, name: ['Soạn thảo', 'Writing'], desc: ['Markdown, đổi kiểu chữ, thử gõ phím', 'Markdown, case, typing test'] },
   ] },
   { title: ['Tính toán', 'Calculate'], items: [
     { k: 'calc', icon: Calculator, name: ['Máy tính nhanh', 'Calculators'], desc: ['Chia tiền, phần trăm, vay vốn', 'Bill split, percent, loans'] },
     { k: 'units', icon: Ruler, name: ['Đổi đơn vị', 'Units'], desc: ['Độ dài, khối lượng, nhiệt độ…', 'Length, mass, temperature…'] },
     { k: 'dates', icon: CalendarDays, name: ['Ngày tháng', 'Dates'], desc: ['Khoảng cách và cộng trừ ngày', 'Date differences and math'] },
+    { k: 'money', icon: Wallet, name: ['Tiền bạc', 'Money'], desc: ['Sổ chi tiêu, giảm giá, VAT, tip', 'Expenses, discount, VAT'] },
+    { k: 'well', icon: Leaf, name: ['Sức khỏe nhẹ nhàng', 'Wellbeing'], desc: ['Tâm trạng, uống nước, giờ ngủ', 'Mood, water, bedtime'] },
     { k: 'life', icon: Heart, name: ['Đời sống', 'Life'], desc: ['GPA, BMI, lịch âm, tuổi', 'GPA, BMI, lunar, age'] },
   ] },
   { title: ['Sáng tạo & vui', 'Create & play'], items: [
@@ -434,15 +440,15 @@ export default function ToolboxPage() {
   };
   const cur = GROUPS.flatMap((g) => g.items).find((i) => i.k === tab);
   return (
-    <Page title={tr('Hộp đồ nghề', 'Toolbox')} subtitle={tr('Hơn 30 công cụ chạy ngay trên máy bạn: không tốn token, phần lớn dùng được khi mất mạng.', '30+ tools that run on your device: no tokens, most work offline.')} wide>
+    <Page title={tr('Hộp đồ nghề', 'Toolbox')} subtitle={tr('Hơn 40 công cụ chạy ngay trên máy bạn: không tốn token, phần lớn dùng được khi mất mạng.', '40+ tools that run on your device: no tokens, most work offline.')} wide>
       {!cur ? (
         <div className="space-y-7">
           {GROUPS.map((g) => (
             <section key={g.title[0]}>
               <p className="mono-label mb-2.5">{tr(g.title[0], g.title[1])}</p>
-              <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
                 {g.items.map((it) => (
-                  <button key={it.k} onClick={() => open(it.k)} className="card group flex flex-col items-start gap-3 p-4 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                  <button key={it.k} onClick={() => open(it.k)} className="card group flex flex-col items-start gap-3 p-3.5 text-left sm:p-4 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md">
                     <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"><it.icon size={20} /></span>
                     <span>
                       <span className="block text-sm font-semibold">{tr(it.name[0], it.name[1])}</span>
@@ -472,6 +478,9 @@ export default function ToolboxPage() {
           {tab === 'dev' && <DevTools />}
           {tab === 'write' && <WriteExtra />}
           {tab === 'life' && <LifeCalc />}
+          {tab === 'study' && <Study />}
+          {tab === 'well' && <Wellness />}
+          {tab === 'money' && <Money />}
         </>
       )}
     </Page>

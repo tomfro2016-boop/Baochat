@@ -250,6 +250,12 @@ export default function ChatView() {
   const [listening, setListening] = useState(false);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [optOpen, setOptOpen] = useState(false);
+  const [project, setProject] = useState<string | null>(null);
+  useEffect(() => {
+    if (urlId) { setProject(null); return; }
+    const p = new URLSearchParams(window.location.search).get('project');
+    setProject(p ? p.slice(0, 40) : null);
+  }, [urlId]);
   const recRef = useRef<any>(null);
   useEffect(() => {
     try {
@@ -481,6 +487,7 @@ export default function ChatView() {
             deep: deep === 'none' ? null : deep,
             clientTime: new Date().toString().slice(0, 100),
             editMessageId: opts.editMessageId,
+            project: convId ? null : project,
           },
           (e: SseEvent) => {
             switch (e.type) {
@@ -1098,6 +1105,12 @@ export default function ChatView() {
       {/* Ô nhập liệu */}
       <div className="composer-wrap border-t border-line bg-bg px-3 pb-3 pt-3 sm:px-6">
         <div className="mx-auto w-full max-w-[var(--chat-w)] space-y-2">
+          {project && !convId && (
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <span className="chip !border-primary/40 !text-ink">{tr('Dự án', 'Project')}: {project}</span>
+              <button className="hover:text-ink" onClick={() => setProject(null)}>{tr('Bỏ', 'Remove')}</button>
+            </div>
+          )}
           {outOfTokens && tokens && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
               <span className="text-danger">{tr('Bạn đã hết token.', "You're out of tokens.")}</span>

@@ -33,6 +33,7 @@ const schema = z.object({
   deep: z.enum(DEEP_IDS).nullable().optional(),
   clientTime: z.string().max(100).optional(),
   editMessageId: z.string().uuid().optional(),
+  project: z.string().trim().max(40).nullable().optional(),
 });
 
 const HISTORY_CHAR_BUDGET = 60_000;
@@ -66,8 +67,8 @@ export const POST = handler(async (req) => {
   const isNew = !conv;
   if (!conv) {
     conv = (await q1(
-      `INSERT INTO conversations (user_id, mode, model_id, search_enabled) VALUES ($1,$2,$3,$4) RETURNING id, mode, model_id, title`,
-      [user.id, b.mode ?? null, b.modelId ?? null, b.search],
+      `INSERT INTO conversations (user_id, mode, model_id, search_enabled, folder) VALUES ($1,$2,$3,$4,$5) RETURNING id, mode, model_id, title`,
+      [user.id, b.mode ?? null, b.modelId ?? null, b.search, b.project || null],
     ))!;
   } else {
     await q('UPDATE conversations SET search_enabled = $2, mode = COALESCE($3, mode), model_id = COALESCE($4, model_id), updated_at = now() WHERE id = $1', [conv.id, b.search, b.mode ?? null, b.modelId ?? null]);
@@ -183,6 +184,13 @@ export const POST = handler(async (req) => {
   const customRow = b.assistantId ? await q1<{ instructions: string }>(`SELECT instructions FROM assistants a WHERE a.id = $1 AND (a.user_id = $2 OR (a.share_token IS NOT NULL AND EXISTS (SELECT 1 FROM assistant_subs s WHERE s.assistant_id = a.id AND s.user_id = $2)))`, [b.assistantId, user.id]) : null;
 
   let customRole = customRow?.instructions ?? null;
+  // Hướng dẫn riêng của dự án (nếu cuộc trò chuyện thuộc một dự án)
+  const projRow = await q1<{ instructions: string }>(
+    `SELECT p.instructions FROM projects p
+      WHERE p.user_id = $1 AND p.instructions <> '' AND p.name = COALESCE((SELECT folder FROM conversations WHERE id = $2 AND user_id = $1), $3)`,
+    [user.id, convId, b.project ?? null],
+  );
+  if (projRow?.instructions) customRole = `[Hướng dẫn của dự án - hãy tuân theo trong toàn bộ cuộc trò chuyện này]\n${projRow.instructions}${customRole ? `\n\n${customRole}` : ''}`;
   if (customRow && b.assistantId) {
     const kn = await q1<{ t: string | null }>(
       `SELECT left(string_agg('[Tài liệu: ' || f.name || ']' || E'\n' || left(f.extracted_text, 12000), E'\n\n'), 30000) AS t

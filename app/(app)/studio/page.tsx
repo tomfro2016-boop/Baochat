@@ -516,6 +516,17 @@ export default function StudioPage() {
     loadList(kind);
   }, [kind, loadList]);
 
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const id = sp.get('open');
+    const k = sp.get('kind') as Kind | null;
+    if (!id) return;
+    if (k && ['website', 'document', 'presentation', 'spreadsheet'].includes(k)) setKind(k);
+    const t = setTimeout(() => { void openById(id); }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const open = (it: Item) => {
     setItem(it);
     setDraft(clone(it.payload));

@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AudioLines, NotebookPen, LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { AudioLines, Library, FolderKanban, NotebookPen, LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
@@ -122,6 +122,8 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
   }
 
   const main = [
+    { href: '/library', icon: Library, label: tr('Thư viện', 'Library') },
+    { href: '/projects', icon: FolderKanban, label: tr('Dự án', 'Projects') },
     { href: '/studio', icon: Wand2, label: 'Studio' },
     { href: '/life', icon: BookOpen, label: tr('Sổ tay', 'Notebook') },
     { href: '/rooms', icon: Users, label: tr('Phòng AI', 'AI rooms') },
@@ -132,15 +134,26 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
     { href: '/care', icon: HeartPulse, label: tr('Tiện ích đời sống', 'Life toolkit') },
     { href: '/stats', icon: BarChart3, label: tr('Thống kê', 'Statistics') },
   ];
-  const quick = [
+  const account = [
     { href: '/personalize', icon: SlidersHorizontal, label: tr('Cá nhân hóa', 'Personalize') },
-    { href: '/settings', icon: Settings, label: tr('Cài đặt', 'Settings') },
-    ...(me?.user.isAdmin ? [{ href: '/admin', icon: Shield, label: tr('Quản trị', 'Admin') }] : []),
+    { href: '/settings', icon: Settings, label: tr('Hồ sơ & cài đặt', 'Profile & settings') },
   ];
   const isOn = (h: string) => pathname === h || pathname.startsWith(h + '/');
-  const toolsActive = tools.some((x) => isOn(x.href));
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const showTools = toolsOpen || toolsActive;
+  const [acctOpen, setAcctOpen] = useState(false);
+  const acctRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!acctOpen) return;
+    const down = (e: MouseEvent | TouchEvent) => { if (acctRef.current && !acctRef.current.contains(e.target as Node)) setAcctOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setAcctOpen(false); };
+    document.addEventListener('mousedown', down);
+    document.addEventListener('touchstart', down);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('touchstart', down); document.removeEventListener('keydown', key); };
+  }, [acctOpen]);
+  const doLogout = async () => {
+    await api('/api/auth/logout', { method: 'POST' });
+    window.location.href = '/login';
+  };
 
   const t = me?.tokens;
   const pct = t && !t.unlimited && t.quota ? Math.max(0, Math.min(100, ((t.balance ?? 0) / t.quota) * 100)) : 100;
@@ -295,21 +308,6 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
         <button onClick={() => { onNavigate?.(); window.dispatchEvent(new Event('bc-quicknote-open')); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors duration-150 hover:bg-surface hover:text-ink lg:hidden">
           <NotebookPen size={16} strokeWidth={1.5} /> {tr('Ghi nhanh', 'Quick note')}
         </button>
-        <button
-          onClick={() => setToolsOpen((o) => !o)}
-          className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${toolsActive ? 'text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}
-          aria-expanded={showTools}
-        >
-          <Wrench size={16} strokeWidth={1.5} className={toolsActive ? 'text-primary' : ''} /> {tr('Công cụ', 'Tools')}
-          <ChevronDown size={14} strokeWidth={1.5} className={`ml-auto transition-transform duration-150 ${showTools ? 'rotate-180' : ''}`} />
-        </button>
-        {showTools && (
-          <div className="ml-4 border-l border-line pl-1">
-            {tools.map((n) => (
-              <NavLink key={n.href} n={n} active={isOn(n.href)} gid={gid} onNavigate={onNavigate} />
-            ))}
-          </div>
-        )}
       </nav>}
 
       {variant === 'full' && me && (
@@ -328,35 +326,42 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
               </p>
             )}
           </Link>
-          <div className="flex items-center gap-1">
-            <Avatar name={me.user.displayName} url={me.user.avatarUrl} size={34} />
-            <div className="ml-3 min-w-0 flex-1">
-              <p className="truncate text-sm">{me.user.displayName}</p>
-              <p className="truncate font-mono text-[11px] text-muted">{me.user.publicId}</p>
-            </div>
-            {quick.map((n) => (
-              <Link key={n.href} href={n.href} onClick={onNavigate} title={n.label} aria-label={n.label} className={`icon-btn ${isOn(n.href) ? '!text-primary' : ''}`}>
-                <n.icon size={16} strokeWidth={1.5} />
+          <div className="relative flex items-center gap-1" ref={acctRef}>
+            {acctOpen && (
+              <div role="menu" className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-xl border border-line bg-surface p-1.5 shadow-2xl">
+                <p className="mono-label px-2.5 pb-1 pt-1.5">{tr('Công cụ', 'Tools')}</p>
+                {tools.map((n) => (
+                  <Link key={n.href} href={n.href} role="menuitem" onClick={() => { setAcctOpen(false); onNavigate?.(); }} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-surface2 ${isOn(n.href) ? 'text-primary' : 'text-ink'}`}>
+                    <n.icon size={15} strokeWidth={1.5} /> {n.label}
+                  </Link>
+                ))}
+                <div className="my-1.5 border-t border-line" />
+                {account.map((n) => (
+                  <Link key={n.href} href={n.href} role="menuitem" onClick={() => { setAcctOpen(false); onNavigate?.(); }} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-surface2 ${isOn(n.href) ? 'text-primary' : 'text-ink'}`}>
+                    <n.icon size={15} strokeWidth={1.5} /> {n.label}
+                  </Link>
+                ))}
+                <button role="menuitem" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-ink transition-colors hover:bg-surface2">
+                  {theme === 'dark' ? <Sun size={15} strokeWidth={1.5} /> : <Moon size={15} strokeWidth={1.5} />} {theme === 'dark' ? tr('Giao diện sáng', 'Light theme') : tr('Giao diện tối', 'Dark theme')}
+                </button>
+                <div className="my-1.5 border-t border-line" />
+                <button role="menuitem" onClick={doLogout} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-danger transition-colors hover:bg-surface2">
+                  <LogOut size={15} strokeWidth={1.5} /> {tr('Đăng xuất', 'Sign out')}
+                </button>
+              </div>
+            )}
+            <button onClick={() => setAcctOpen((o) => !o)} aria-haspopup="menu" aria-expanded={acctOpen} className="flex min-w-0 flex-1 items-center rounded-lg p-1.5 text-left transition-colors hover:bg-surface2">
+              <Avatar name={me.user.displayName} url={me.user.avatarUrl} size={34} />
+              <div className="ml-3 min-w-0 flex-1">
+                <p className="truncate text-sm">{me.user.displayName}</p>
+                <p className="truncate font-mono text-[11px] text-muted">{me.user.publicId}</p>
+              </div>
+            </button>
+            {me.user.isAdmin && (
+              <Link href="/admin" onClick={onNavigate} title={tr('Quản trị', 'Admin')} aria-label={tr('Quản trị', 'Admin')} className={`icon-btn ${isOn('/admin') ? '!text-primary' : ''}`}>
+                <Shield size={16} strokeWidth={1.5} />
               </Link>
-            ))}
-            <button className="icon-btn" aria-label={tr('Đổi giao diện sáng tối', 'Toggle theme')} title={tr('Đổi giao diện sáng tối', 'Toggle theme')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span key={theme} initial={{ rotate: -60, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 60, opacity: 0 }} transition={{ duration: 0.15 }} className="inline-flex">
-                  {theme === 'dark' ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
-                </motion.span>
-              </AnimatePresence>
-            </button>
-            <button
-              className="icon-btn"
-              aria-label={tr('Đăng xuất', 'Sign out')}
-              title={tr('Đăng xuất', 'Sign out')}
-              onClick={async () => {
-                await api('/api/auth/logout', { method: 'POST' });
-                window.location.href = '/login';
-              }}
-            >
-              <LogOut size={16} strokeWidth={1.5} />
-            </button>
+            )}
           </div>
         </div>
       )}
@@ -365,7 +370,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
 }
 
 function mobileTitle(p: string, tr: (a: string, b: string) => string) {
-  const m: [string, string][] = [['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
+  const m: [string, string][] = [['/library', tr('Thư viện', 'Library')], ['/projects', tr('Dự án', 'Projects')], ['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
   return m.find(([k]) => p.startsWith(k))?.[1] ?? 'Baochat';
 }
 

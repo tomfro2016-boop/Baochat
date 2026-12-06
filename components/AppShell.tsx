@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { AudioLines, NotebookPen, LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
@@ -15,6 +15,7 @@ import HabitWatcher from './HabitWatcher';
 import FocusMode from './FocusMode';
 import Shortcuts from './Shortcuts';
 import QuickNote from './QuickNote';
+import VoiceChat, { VOICE_EVENT } from './VoiceChat';
 import Interactions from './Interactions';
 import { pctColor } from '@/lib/client/pm';
 import { useApp } from './Providers';
@@ -285,9 +286,15 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
       </div>
 
       {variant === 'full' && <nav className="border-t border-line px-2 py-2">
+        <button onClick={() => { onNavigate?.(); window.dispatchEvent(new Event(VOICE_EVENT)); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors duration-150 hover:bg-surface hover:text-ink">
+          <AudioLines size={16} strokeWidth={1.5} /> {tr('Trò chuyện giọng nói', 'Voice chat')}
+        </button>
         {main.map((n) => (
           <NavLink key={n.href} n={n} active={isOn(n.href)} gid={gid} onNavigate={onNavigate} />
         ))}
+        <button onClick={() => { onNavigate?.(); window.dispatchEvent(new Event('bc-quicknote-open')); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors duration-150 hover:bg-surface hover:text-ink lg:hidden">
+          <NotebookPen size={16} strokeWidth={1.5} /> {tr('Ghi nhanh', 'Quick note')}
+        </button>
         <button
           onClick={() => setToolsOpen((o) => !o)}
           className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${toolsActive ? 'text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}
@@ -432,6 +439,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <header className="hide-in-focus mobile-top flex h-12 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 lg:hidden">
           <button className="icon-btn !h-10 !w-10 -ml-1" onClick={() => setOpen(true)} aria-label={tr('Mở menu', 'Open menu')}><Menu size={22} strokeWidth={1.75} /></button>
           <span className="font-display min-w-0 flex-1 truncate text-lg">{mobileTitle(pathname, tr)}</span>
+          <button className="icon-btn !h-9 !w-9" onClick={() => window.dispatchEvent(new Event(VOICE_EVENT))} aria-label={tr('Trò chuyện bằng giọng nói', 'Voice chat')}><AudioLines size={19} strokeWidth={1.75} /></button>
           <Link href="/" className="icon-btn !h-9 !w-9" aria-label={tr('Cuộc trò chuyện mới', 'New chat')}><Plus size={19} strokeWidth={1.75} /></Link>
         </header>
         <main className="flex min-h-0 flex-1 flex-col"><GuestBar /><HabitWatcher /><ReminderWatcher /><NudgeBar /><div className="min-h-0 flex-1">{children}</div></main>
@@ -440,6 +448,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <FocusMode />
       <Shortcuts />
       <QuickNote />
+      <VoiceChat />
       <Interactions />
     </div>
   );

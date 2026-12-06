@@ -312,3 +312,14 @@ body { overscroll-behavior-y: none; }
 }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ===== Quả cầu giọng nói: chỉ animate transform/opacity ===== */
+@keyframes voice-breathe { 0%,100% { transform: scale(0.96); opacity: .55; } 50% { transform: scale(1.12); opacity: 1; } }
+@keyframes voice-pulse { 0%,100% { transform: scale(1); } 25% { transform: scale(1.08); } 55% { transform: scale(0.97); } 80% { transform: scale(1.06); } }
+@keyframes voice-spin { to { transform: rotate(360deg); } }
+.voice-orb-listen.voice-halo { animation: voice-breathe 2.2s ease-in-out infinite; }
+.voice-orb-listen.voice-core { animation: voice-breathe 2.2s ease-in-out infinite reverse; }
+.voice-orb-speak.voice-halo { animation: voice-pulse 0.9s ease-in-out infinite; }
+.voice-orb-speak.voice-core { animation: voice-pulse 0.9s ease-in-out infinite .15s; }
+.voice-orb-think.voice-halo { animation: voice-breathe 1.2s ease-in-out infinite; }
+.voice-orb-think.voice-core { animation: voice-spin 3s linear infinite; }

@@ -23,6 +23,7 @@ export default function QuickNote() {
   const [text, setText] = useState('');
   const [msg, setMsg] = useState('');
   const run = useRef<{ stop: () => void }[]>([]);
+  const [mobile, setMobile] = useState(false);
 
   const bounds = () => ({ maxX: window.innerWidth - S - M, maxY: window.innerHeight - S - M });
   const place = useCallback((x: number, y: number) => {
@@ -52,6 +53,16 @@ export default function QuickNote() {
     place(x, y);
     setP({ x, y });
   }, [place]);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const f = () => setMobile(mq.matches);
+    f();
+    mq.addEventListener('change', f);
+    const o = () => setOpen(true);
+    window.addEventListener('bc-quicknote-open', o);
+    return () => { mq.removeEventListener('change', f); window.removeEventListener('bc-quicknote-open', o); };
+  }, []);
 
   useEffect(() => {
     const onResize = () => {
@@ -171,6 +182,7 @@ export default function QuickNote() {
     <div className="hide-in-focus">
       <button
         ref={btn}
+        hidden={mobile}
         aria-label={tr('Ghi nhanh (kéo để di chuyển)', 'Quick note (drag to move)')}
         title={tr('Ghi nhanh: bấm để mở, kéo để di chuyển', 'Quick note: click to open, drag to move')}
         className="fixed left-0 top-0 z-40 flex touch-none select-none items-center justify-center rounded-full border border-line bg-surface text-primary shadow-lg"
@@ -183,7 +195,7 @@ export default function QuickNote() {
         {open ? <X size={20} strokeWidth={1.75} /> : <NotebookPen size={20} strokeWidth={1.75} />}
       </button>
       {open && (
-        <div className="fixed z-40 rounded-2xl border border-line bg-surface p-3 shadow-xl" style={{ left, top, width: pw }}>
+        <div className="fixed z-40 rounded-2xl border border-line bg-surface p-3 shadow-xl" style={mobile ? { left: M, top: 64, width: W - 2 * M } : { left, top, width: pw }}>
           <textarea autoFocus className="input h-36 resize-none text-sm leading-6" maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder={tr('Ghi nhanh ý nghĩ, tự lưu trên máy…', 'Jot something down, autosaved on this device…')} />
           <div className="mt-2 flex items-center gap-1.5">
             <button className="btn-primary !h-8 !px-3 !text-xs" onClick={toNotebook} disabled={!text.trim()}>

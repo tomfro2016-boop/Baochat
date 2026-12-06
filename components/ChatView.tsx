@@ -6,6 +6,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDown,
+  AudioLines,
+  SlidersHorizontal,
   ArrowUp,
   ArrowUpRight,
   Camera,
@@ -41,6 +43,7 @@ import Canvas from './Canvas';
 import VoiceMenu from './VoiceMenu';
 import PromptTools from './PromptTools';
 import Tilt from './Tilt';
+import { VOICE_EVENT } from './VoiceChat';
 import { getVoicePrefs, SPEED_RATE } from '@/lib/client/prefs';
 import { useAppName } from '@/lib/client/useAppName';
 import { PRESETS } from '@/lib/ai/presets';
@@ -246,6 +249,7 @@ export default function ChatView() {
   const [myAssistants, setMyAssistants] = useState<{ id: string; name: string }[]>([]);
   const [listening, setListening] = useState(false);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [optOpen, setOptOpen] = useState(false);
   const recRef = useRef<any>(null);
   useEffect(() => {
     try {
@@ -862,6 +866,11 @@ export default function ChatView() {
     >
       {/* Thanh công cụ trên cùng */}
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5 sm:px-5">
+        <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm text-muted lg:hidden" onClick={() => setOptOpen((o) => !o)} aria-expanded={optOpen}>
+          <SlidersHorizontal size={15} strokeWidth={1.5} /> {tr('Tùy chọn', 'Options')}
+          <ChevronDown size={13} className={`transition-transform ${optOpen ? 'rotate-180' : ''}`} />
+        </button>
+        <div className={`${optOpen ? 'grid w-full grid-cols-2 gap-2' : 'hidden'} lg:contents`}>
         <Dropdown
           value={modelId}
           onChange={setModelId}
@@ -881,6 +890,7 @@ export default function ChatView() {
           icon={<Zap size={14} strokeWidth={1.5} className={deep === 'none' ? 'text-muted' : 'text-primary'} />}
           options={[{ id: 'none', label: tr('Thường', 'Standard') }, ...DEEP_META.map((d) => ({ id: d.id as string, label: tr(d.vi, d.en) }))]}
         />
+        </div>
         {msgs.length > 0 && (
           <button type="button" className="icon-btn" onClick={exportMd} title={tr('Tải cuộc trò chuyện (.md)', 'Download conversation (.md)')} aria-label={tr('Tải cuộc trò chuyện', 'Download conversation')}>
             <Download size={15} strokeWidth={1.5} />
@@ -1178,6 +1188,9 @@ export default function ChatView() {
                   fileRef.current?.click();
                 }}
               />
+              <button className="icon-btn" onClick={() => window.dispatchEvent(new Event(VOICE_EVENT))} title={tr('Trò chuyện bằng giọng nói', 'Voice conversation')} aria-label={tr('Trò chuyện bằng giọng nói', 'Voice conversation')}>
+                <AudioLines size={16} strokeWidth={1.5} />
+              </button>
               <button className={`icon-btn ${listening ? '!text-danger' : ''}`} onClick={toggleMic} title={listening ? tr('Dừng nói', 'Stop dictation') : tr('Nhập bằng giọng nói', 'Voice input')} aria-label={tr('Nhập bằng giọng nói', 'Voice input')} aria-pressed={listening}>
                 <Mic size={16} strokeWidth={1.5} />
               </button>

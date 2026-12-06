@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Braces, CalendarClock, CalendarDays, Calculator, Check, Copy, Dices, Heart, KeyRound, Pause, Palette, PenLine, Play, RotateCcw, Ruler, StickyNote, Timer, Trash2, Volume2, GraduationCap, Leaf, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Braces, CalendarClock, CalendarDays, Calculator, Check, Copy, Dices, Heart, KeyRound, Pause, Palette, PenLine, Play, RotateCcw, Ruler, StickyNote, Timer, Trash2, Volume2, GraduationCap, Leaf, Wallet, AlarmClock, CalendarRange, Binary, Mic, Gamepad2, ListChecks, TextCursorInput, type LucideIcon } from 'lucide-react';
 import { Page, Section } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { numberToVietnamese } from '@/lib/client/vnWords';
@@ -17,8 +17,16 @@ import LifeCalc from '@/components/toolbox/LifeCalc';
 import Study from '@/components/toolbox/Study';
 import Wellness from '@/components/toolbox/Wellness';
 import Money from '@/components/toolbox/Money';
+import TimeTools from '@/components/toolbox/TimeTools';
+import CalendarTools from '@/components/toolbox/CalendarTools';
+import NumTools from '@/components/toolbox/NumTools';
+import MediaTools from '@/components/toolbox/MediaTools';
+import Games from '@/components/toolbox/Games';
+import Plan from '@/components/toolbox/Plan';
+import TextExtra from '@/components/toolbox/TextExtra';
 
-type Tab = 'focus' | 'calc' | 'units' | 'dates' | 'text' | 'board' | 'random' | 'events' | 'color' | 'dev' | 'write' | 'life' | 'study' | 'well' | 'money';
+
+type Tab = 'focus' | 'calc' | 'units' | 'dates' | 'text' | 'board' | 'random' | 'events' | 'color' | 'dev' | 'write' | 'life' | 'study' | 'well' | 'money' | 'time' | 'cal' | 'num' | 'media' | 'games' | 'plan' | 'textx';
 
 /* ---------- Tập trung: Pomodoro + việc + âm nền ---------- */
 function Focus() {
@@ -404,11 +412,15 @@ const GROUPS: { title: [string, string]; items: { k: Tab; icon: LucideIcon; name
   { title: ['Làm việc', 'Work'], items: [
     { k: 'focus', icon: Timer, name: ['Tập trung', 'Focus'], desc: ['Pomodoro, việc cần xong, âm nền', 'Pomodoro, tasks, sound'] },
     { k: 'board', icon: StickyNote, name: ['Giấy dán & Kanban', 'Notes & Kanban'], desc: ['Kéo thả giấy ghi chú và bảng việc', 'Drag notes and a task board'] },
+    { k: 'time', icon: AlarmClock, name: ['Đồng hồ & nhịp', 'Clocks'], desc: ['Bấm giờ, hẹn giờ, metronome, tập thở', 'Stopwatch, timer, metronome, breathing'] },
+    { k: 'plan', icon: ListChecks, name: ['Kế hoạch', 'Planning'], desc: ['Mua sắm, đồ mang đi, OKR, Eisenhower', 'Lists, OKR, Eisenhower matrix'] },
     { k: 'events', icon: CalendarClock, name: ['Thời gian', 'Time'], desc: ['Đếm ngược, giờ thế giới, bản đồ nhiệt', 'Countdown, world clock, heatmap'] },
     { k: 'study', icon: GraduationCap, name: ['Ôn thẻ ghi nhớ', 'Flashcards'], desc: ['Lặp lại ngắt quãng kiểu Leitner', 'Spaced repetition'] },
     { k: 'write', icon: PenLine, name: ['Soạn thảo', 'Writing'], desc: ['Markdown, đổi kiểu chữ, thử gõ phím', 'Markdown, case, typing test'] },
   ] },
   { title: ['Tính toán', 'Calculate'], items: [
+    { k: 'cal', icon: CalendarRange, name: ['Lịch âm dương', 'Calendar'], desc: ['Lịch tháng, ngày lễ, ngày làm việc', 'Lunar calendar, holidays, business days'] },
+    { k: 'num', icon: Binary, name: ['Số, mã & CSS', 'Numbers & codes'], desc: ['Cơ số, La Mã, lãi kép, Morse, gradient', 'Bases, Roman, interest, Morse, gradient'] },
     { k: 'calc', icon: Calculator, name: ['Máy tính nhanh', 'Calculators'], desc: ['Chia tiền, phần trăm, vay vốn', 'Bill split, percent, loans'] },
     { k: 'units', icon: Ruler, name: ['Đổi đơn vị', 'Units'], desc: ['Độ dài, khối lượng, nhiệt độ…', 'Length, mass, temperature…'] },
     { k: 'dates', icon: CalendarDays, name: ['Ngày tháng', 'Dates'], desc: ['Khoảng cách và cộng trừ ngày', 'Date differences and math'] },
@@ -417,11 +429,14 @@ const GROUPS: { title: [string, string]; items: { k: Tab; icon: LucideIcon; name
     { k: 'life', icon: Heart, name: ['Đời sống', 'Life'], desc: ['GPA, BMI, lịch âm, tuổi', 'GPA, BMI, lunar, age'] },
   ] },
   { title: ['Sáng tạo & vui', 'Create & play'], items: [
+    { k: 'games', icon: Gamepad2, name: ['Trò chơi', 'Games'], desc: ['2048, lật thẻ, cờ ca-rô, phản xạ', '2048, memory, tic-tac-toe, reflex'] },
+    { k: 'media', icon: Mic, name: ['Âm thanh & ảnh', 'Audio & image'], desc: ['Đọc to, chép lời nói, ghi âm, nén ảnh, vẽ', 'TTS, dictation, recorder, image, draw'] },
     { k: 'random', icon: Dices, name: ['Ngẫu nhiên', 'Random'], desc: ['Vòng quay, xúc xắc, chia nhóm', 'Wheel, dice, teams'] },
     { k: 'color', icon: Palette, name: ['Màu sắc', 'Color'], desc: ['Bảng màu và kiểm tra tương phản', 'Palette and contrast check'] },
   ] },
   { title: ['Cho dân kỹ thuật', 'For developers'], items: [
     { k: 'dev', icon: Braces, name: ['Công cụ dev', 'Dev tools'], desc: ['JSON, Base64, Regex, so sánh văn bản', 'JSON, Base64, Regex, diff'] },
+    { k: 'textx', icon: TextCursorInput, name: ['Xử lý văn bản', 'Text utilities'], desc: ['Lọc dòng, phân tích, thay thế, CSV/JSON', 'Lines, analysis, replace, CSV/JSON'] },
     { k: 'text', icon: KeyRound, name: ['Văn bản & mật khẩu', 'Text & passwords'], desc: ['Đếm chữ, tạo mật khẩu, đọc số', 'Counts, passwords, numbers'] },
   ] },
 ];
@@ -440,7 +455,7 @@ export default function ToolboxPage() {
   };
   const cur = GROUPS.flatMap((g) => g.items).find((i) => i.k === tab);
   return (
-    <Page title={tr('Hộp đồ nghề', 'Toolbox')} subtitle={tr('Hơn 40 công cụ chạy ngay trên máy bạn: không tốn token, phần lớn dùng được khi mất mạng.', '40+ tools that run on your device: no tokens, most work offline.')} wide>
+    <Page title={tr('Hộp đồ nghề', 'Toolbox')} subtitle={tr('Hàng chục công cụ chạy ngay trên máy bạn: không tốn token, phần lớn dùng được khi mất mạng.', 'Dozens of tools that run on your device: no tokens, most work offline.')} wide>
       {!cur ? (
         <div className="space-y-7">
           {GROUPS.map((g) => (
@@ -481,6 +496,13 @@ export default function ToolboxPage() {
           {tab === 'study' && <Study />}
           {tab === 'well' && <Wellness />}
           {tab === 'money' && <Money />}
+          {tab === 'time' && <TimeTools />}
+          {tab === 'cal' && <CalendarTools />}
+          {tab === 'num' && <NumTools />}
+          {tab === 'media' && <MediaTools />}
+          {tab === 'games' && <Games />}
+          {tab === 'plan' && <Plan />}
+          {tab === 'textx' && <TextExtra />}
         </>
       )}
     </Page>

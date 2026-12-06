@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BarChart3, Library, FolderKanban, Wrench, BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bookmark, Library, FolderKanban, Wrench, BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 
@@ -46,6 +46,7 @@ export default function CommandPalette() {
       { id: 'new', label: tr('Cuộc trò chuyện mới', 'New chat'), icon: Plus, href: '/' },
       { id: 'library', label: tr('Thư viện', 'Library'), icon: Library, href: '/library' },
       { id: 'projects', label: tr('Dự án', 'Projects'), icon: FolderKanban, href: '/projects' },
+      { id: 'prompts', label: tr('Lời nhắc đã lưu', 'Saved prompts'), icon: Bookmark, href: '/prompts' },
       { id: 'studio', label: 'Studio', icon: Wand2, href: '/studio' },
       { id: 'life', label: tr('Sổ tay', 'Notebook'), icon: BookOpen, href: '/life' },
       { id: 'care', label: tr('Tiện ích đời sống', 'Life toolkit'), icon: HeartPulse, href: '/care' },

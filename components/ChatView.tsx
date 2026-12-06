@@ -253,7 +253,10 @@ export default function ChatView() {
   const [project, setProject] = useState<string | null>(null);
   useEffect(() => {
     if (urlId) { setProject(null); return; }
-    const p = new URLSearchParams(window.location.search).get('project');
+    const sp0 = new URLSearchParams(window.location.search);
+    const pr0 = sp0.get('prompt');
+    if (pr0) setInput((cur) => cur || pr0.slice(0, 8000));
+    const p = sp0.get('project');
     setProject(p ? p.slice(0, 40) : null);
   }, [urlId]);
   const recRef = useRef<any>(null);

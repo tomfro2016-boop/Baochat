@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Download, File as FileIcon, FileSpreadsheet, FileText, Globe2, Grid3X3, Image as ImageIcon, List, Music2, Presentation, Search, Star, Trash2, Video, X, MessageSquare, ChevronLeft, ChevronRight, Wand2 } from 'lucide-react';
+import { Download, File as FileIcon, FileSpreadsheet, FileText, Globe2, Grid3X3, Image as ImageIcon, List, Music2, Presentation, Search, Star, Trash2, Video, X, MessageSquare, ChevronLeft, ChevronRight, Wand2, CheckSquare, ArrowDownUp } from 'lucide-react';
 import { ErrorNote, Page, Spinner } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { api } from '@/lib/client/api';
@@ -37,6 +37,8 @@ export default function LibraryPage() {
   const [bytes, setBytes] = useState(0);
   const [err, setErr] = useState('');
   const [prev, setPrev] = useState<number | null>(null);
+  const [sort, setSort] = useState<'new' | 'big' | 'name'>('new');
+  const [sel, setSel] = useState<Set<string> | null>(null);
 
   useEffect(() => {
     try { const v = localStorage.getItem('bc_lib_view'); if (v === 'list' || v === 'grid') setView(v); } catch { /* bỏ qua */ }
@@ -77,8 +79,29 @@ export default function LibraryPage() {
     void load();
   };
 
-  const images = useMemo(() => (files ?? []).filter((f) => isImg(f.mime)), [files]);
+  const sorted = useMemo(() => {
+    const l = [...(files ?? [])];
+    if (sort === 'big') l.sort((a, b) => b.size - a.size);
+    else if (sort === 'name') l.sort((a, b) => a.name.localeCompare(b.name));
+    return l;
+  }, [files, sort]);
+  const toggle = (id: string) => setSel((s) => { const n = new Set(s ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const bulkStar = async () => {
+    const ids = [...(sel ?? [])];
+    await Promise.all(ids.map((id) => api(`/api/library/${id}`, { method: 'PATCH', body: { starred: true } }).catch(() => {})));
+    setSel(null);
+    void load();
+  };
+  const bulkDel = async () => {
+    const ids = [...(sel ?? [])];
+    if (!ids.length || !confirm(tr(`Xóa ${ids.length} tệp? Các tệp này cũng sẽ không tải được nữa trong cuộc trò chuyện đã gửi.`, `Delete ${ids.length} files? They will no longer be downloadable from their chats.`))) return;
+    await Promise.all(ids.map((id) => api(`/api/library/${id}`, { method: 'DELETE' }).catch(() => {})));
+    setSel(null);
+    void load();
+  };
+  const images = useMemo(() => sorted.filter((f) => isImg(f.mime)), [sorted]);
   const open = (f: F) => {
+    if (sel) { toggle(f.id); return; }
     if (isImg(f.mime)) setPrev(images.findIndex((x) => x.id === f.id));
     else window.location.href = `/api/files/${f.id}`;
   };
@@ -112,6 +135,19 @@ export default function LibraryPage() {
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input className="input !pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Tìm trong thư viện', 'Search library')} disabled={tab === 'studio'} />
         </div>
+        {tab !== 'studio' && (
+          <>
+            <label className="relative inline-flex items-center" title={tr('Sắp xếp', 'Sort')}>
+              <ArrowDownUp size={14} className="pointer-events-none absolute left-2.5 text-muted" />
+              <select className="input !w-auto !pl-8 !pr-2 text-sm" value={sort} onChange={(e) => setSort(e.target.value as 'new' | 'big' | 'name')}>
+                <option value="new">{tr('Mới nhất', 'Newest')}</option>
+                <option value="big">{tr('Dung lượng lớn', 'Largest')}</option>
+                <option value="name">{tr('Tên A-Z', 'Name A-Z')}</option>
+              </select>
+            </label>
+            <button className={`btn ${sel ? 'btn-primary' : 'btn-ghost'} !py-2 text-sm`} onClick={() => setSel(sel ? null : new Set())}><CheckSquare size={14} /> {sel ? tr('Xong', 'Done') : tr('Chọn', 'Select')}</button>
+          </>
+        )}
         <div className="seg ml-auto">
           <button aria-pressed={view === 'grid'} onClick={() => { setView('grid'); try { localStorage.setItem('bc_lib_view', 'grid'); } catch { /* bỏ qua */ } }} aria-label="grid"><Grid3X3 size={14} /></button>
           <button aria-pressed={view === 'list'} onClick={() => { setView('list'); try { localStorage.setItem('bc_lib_view', 'list'); } catch { /* bỏ qua */ } }} aria-label="list"><List size={14} /></button>
@@ -121,6 +157,13 @@ export default function LibraryPage() {
         {tabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors ${tab === k ? 'bg-surface2 text-ink' : 'text-muted hover:text-ink'}`}>{k === 'starred' && <Star size={12} className="mr-1 inline" />}{l}</button>)}
       </div>
 
+      {sel && (
+        <div className="sticky top-0 z-10 mb-3 flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm shadow-sm">
+          <span className="flex-1">{tr(`Đã chọn ${sel.size}`, `${sel.size} selected`)}</span>
+          <button className="btn btn-ghost !py-1.5 text-sm" disabled={!sel.size} onClick={() => void bulkStar()}><Star size={13} /> {tr('Yêu thích', 'Favorite')}</button>
+          <button className="btn btn-danger !py-1.5 text-sm" disabled={!sel.size} onClick={() => void bulkDel()}><Trash2 size={13} /> {tr('Xóa', 'Delete')}</button>
+        </div>
+      )}
       {err && <ErrorNote>{err}</ErrorNote>}
       {tab !== 'studio' && files === null && !err && <div className="flex justify-center py-16 text-muted"><Spinner /></div>}
       {tab === 'studio' && studio === null && !err && <div className="flex justify-center py-16 text-muted"><Spinner /></div>}
@@ -134,7 +177,7 @@ export default function LibraryPage() {
 
       {tab !== 'studio' && files && files.length > 0 && view === 'grid' && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {files.map((f) => {
+          {sorted.map((f) => {
             const I = iconFor(f.mime, f.name);
             return (
               <div key={f.id} onClick={() => open(f)} className="card group relative flex cursor-pointer flex-col overflow-hidden transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md">
@@ -148,7 +191,8 @@ export default function LibraryPage() {
                   <p className="truncate text-sm" title={f.name}>{f.name}</p>
                   <p className="font-mono text-[10px] text-muted">{sizeText(f.size)} · {timeAgo(f.created_at, lang)}</p>
                 </div>
-                <div className="absolute right-1.5 top-1.5 rounded-lg bg-bg/85 opacity-0 shadow-sm backdrop-blur transition-opacity group-hover:opacity-100 max-md:opacity-100"><Actions f={f} /></div>
+                {sel && <span className={`absolute left-2 top-2 grid h-5 w-5 place-items-center rounded-full border-2 text-[11px] ${sel.has(f.id) ? 'border-primary bg-primary text-on-primary' : 'border-white bg-black/30 text-transparent'}`}>✓</span>}
+                <div className={`absolute right-1.5 top-1.5 rounded-lg ${sel ? 'hidden' : ''} bg-bg/85 opacity-0 shadow-sm backdrop-blur transition-opacity group-hover:opacity-100 max-md:opacity-100`}><Actions f={f} /></div>
                 {f.starred && <Star size={13} fill="currentColor" className="absolute left-2 top-2 text-primary drop-shadow group-hover:hidden max-md:hidden" />}
               </div>
             );
@@ -158,7 +202,7 @@ export default function LibraryPage() {
 
       {tab !== 'studio' && files && files.length > 0 && view === 'list' && (
         <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
-          {files.map((f) => {
+          {sorted.map((f) => {
             const I = iconFor(f.mime, f.name);
             return (
               <li key={f.id} onClick={() => open(f)} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors hover:bg-surface2">
@@ -166,7 +210,7 @@ export default function LibraryPage() {
                   {isImg(f.mime) ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/files/${f.id}`} alt="" loading="lazy" className="h-full w-full object-cover" /> : <I size={18} className="text-muted" />}
                 </span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm">{f.name}</span><span className="block truncate text-[11px] text-muted">{f.conversation_title} · {sizeText(f.size)} · {timeAgo(f.created_at, lang)}</span></span>
-                <Actions f={f} />
+                {sel ? <span className={`grid h-5 w-5 place-items-center rounded-full border-2 text-[11px] ${sel.has(f.id) ? 'border-primary bg-primary text-on-primary' : 'border-line text-transparent'}`}>✓</span> : <Actions f={f} />}
               </li>
             );
           })}

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AudioLines, Library, FolderKanban, NotebookPen, LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { AudioLines, Bookmark, Library, FolderKanban, NotebookPen, LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
@@ -135,6 +135,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
     { href: '/stats', icon: BarChart3, label: tr('Thống kê', 'Statistics') },
   ];
   const account = [
+    { href: '/prompts', icon: Bookmark, label: tr('Lời nhắc đã lưu', 'Saved prompts') },
     { href: '/personalize', icon: SlidersHorizontal, label: tr('Cá nhân hóa', 'Personalize') },
     { href: '/settings', icon: Settings, label: tr('Hồ sơ & cài đặt', 'Profile & settings') },
   ];
@@ -298,7 +299,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
         )}
       </div>
 
-      {variant === 'full' && <nav className="border-t border-line px-2 py-2">
+      {variant === 'full' && <nav className="max-h-[38vh] shrink-0 overflow-y-auto border-t border-line px-2 py-1.5 [&_a]:!py-1.5 [&>button]:!py-1.5">
         <button onClick={() => { onNavigate?.(); window.dispatchEvent(new Event(VOICE_EVENT)); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors duration-150 hover:bg-surface hover:text-ink">
           <AudioLines size={16} strokeWidth={1.5} /> {tr('Trò chuyện giọng nói', 'Voice chat')}
         </button>
@@ -311,8 +312,8 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
       </nav>}
 
       {variant === 'full' && me && (
-        <div className="border-t border-line p-3">
-          <Link href="/tokens" onClick={onNavigate} className="mb-4 block rounded-md border border-line px-3 py-2 transition-colors duration-150 hover:border-primary">
+        <div className="shrink-0 border-t border-line p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+          <Link href="/tokens" onClick={onNavigate} className="mb-2 block rounded-md border border-line px-3 py-2 transition-colors duration-150 hover:border-primary">
             <div className="flex items-baseline justify-between">
               <span className="mono-label">token</span>
               <span className="font-mono text-sm">{t?.unlimited ? '∞' : <CountUp value={t?.balance} />}</span>
@@ -328,7 +329,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
           </Link>
           <div className="relative flex items-center gap-1" ref={acctRef}>
             {acctOpen && (
-              <div role="menu" className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-xl border border-line bg-surface p-1.5 shadow-2xl">
+              <div role="menu" className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-[65vh] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-2xl">
                 <p className="mono-label px-2.5 pb-1 pt-1.5">{tr('Công cụ', 'Tools')}</p>
                 {tools.map((n) => (
                   <Link key={n.href} href={n.href} role="menuitem" onClick={() => { setAcctOpen(false); onNavigate?.(); }} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-surface2 ${isOn(n.href) ? 'text-primary' : 'text-ink'}`}>
@@ -341,9 +342,6 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
                     <n.icon size={15} strokeWidth={1.5} /> {n.label}
                   </Link>
                 ))}
-                <button role="menuitem" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-ink transition-colors hover:bg-surface2">
-                  {theme === 'dark' ? <Sun size={15} strokeWidth={1.5} /> : <Moon size={15} strokeWidth={1.5} />} {theme === 'dark' ? tr('Giao diện sáng', 'Light theme') : tr('Giao diện tối', 'Dark theme')}
-                </button>
                 <div className="my-1.5 border-t border-line" />
                 <button role="menuitem" onClick={doLogout} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-danger transition-colors hover:bg-surface2">
                   <LogOut size={15} strokeWidth={1.5} /> {tr('Đăng xuất', 'Sign out')}
@@ -356,6 +354,13 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
                 <p className="truncate text-sm">{me.user.displayName}</p>
                 <p className="truncate font-mono text-[11px] text-muted">{me.user.publicId}</p>
               </div>
+            </button>
+            <button className="icon-btn" aria-label={tr('Đổi giao diện sáng tối', 'Toggle theme')} title={tr('Đổi giao diện sáng tối', 'Toggle theme')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span key={theme} initial={{ rotate: -60, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 60, opacity: 0 }} transition={{ duration: 0.15 }} className="inline-flex">
+                  {theme === 'dark' ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
+                </motion.span>
+              </AnimatePresence>
             </button>
             {me.user.isAdmin && (
               <Link href="/admin" onClick={onNavigate} title={tr('Quản trị', 'Admin')} aria-label={tr('Quản trị', 'Admin')} className={`icon-btn ${isOn('/admin') ? '!text-primary' : ''}`}>
@@ -370,7 +375,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
 }
 
 function mobileTitle(p: string, tr: (a: string, b: string) => string) {
-  const m: [string, string][] = [['/library', tr('Thư viện', 'Library')], ['/projects', tr('Dự án', 'Projects')], ['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
+  const m: [string, string][] = [['/library', tr('Thư viện', 'Library')], ['/projects', tr('Dự án', 'Projects')], ['/prompts', tr('Lời nhắc', 'Prompts')], ['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
   return m.find(([k]) => p.startsWith(k))?.[1] ?? 'Baochat';
 }
 

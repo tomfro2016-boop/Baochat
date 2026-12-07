@@ -15,7 +15,7 @@ export const botFields = z.object({
   is_public: z.boolean().default(false),
 });
 
-export function checkBot(b: z.infer<typeof botFields>) {
+export function checkBot(b: { ui_mode?: string; html?: string | null; is_public?: boolean; tagline?: string }) {
   if (b.ui_mode === 'html' && (!b.html || b.html.trim().length < 20)) throw new ApiError(400, 'Hãy tải lên hoặc dán mã HTML giao diện');
   if (b.is_public && !b.tagline) throw new ApiError(400, 'Chatbot công khai cần có mô tả ngắn để người khác tìm thấy');
 }

@@ -323,3 +323,12 @@ body { overscroll-behavior-y: none; }
 .voice-orb-speak.voice-core { animation: voice-pulse 0.9s ease-in-out infinite .15s; }
 .voice-orb-think.voice-halo { animation: voice-breathe 1.2s ease-in-out infinite; }
 .voice-orb-think.voice-core { animation: voice-spin 3s linear infinite; }
+
+/* Chế độ riêng tư: làm mờ nội dung chat, rê chuột hoặc chạm để xem */
+html.bc-private .prose-bc,
+html.bc-private [data-priv] { filter: blur(7px); transition: filter 0.2s; }
+html.bc-private .prose-bc:hover,
+html.bc-private [data-priv]:hover,
+html.bc-private .prose-bc:active,
+html.bc-private [data-priv]:active { filter: none; }
+@media (prefers-reduced-motion: reduce) { html.bc-private .prose-bc, html.bc-private [data-priv] { transition: none; } }

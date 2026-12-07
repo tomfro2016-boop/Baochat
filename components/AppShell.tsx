@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AudioLines, Bookmark, Library, FolderKanban, NotebookPen, LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { AudioLines, Bookmark, Flame, Palette, Library, FolderKanban, NotebookPen, LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
@@ -15,6 +15,8 @@ import HabitWatcher from './HabitWatcher';
 import FocusMode from './FocusMode';
 import Shortcuts from './Shortcuts';
 import QuickNote from './QuickNote';
+import PrefsApplier from './PrefsApplier';
+import { readStreak } from '@/lib/client/uiprefs';
 import VoiceChat, { VOICE_EVENT } from './VoiceChat';
 import Interactions from './Interactions';
 import { pctColor } from '@/lib/client/pm';
@@ -135,12 +137,16 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
     { href: '/stats', icon: BarChart3, label: tr('Thống kê', 'Statistics') },
   ];
   const account = [
+    { href: '/saved', icon: Bookmark, label: tr('Tin nhắn đã lưu', 'Saved messages') },
     { href: '/prompts', icon: Bookmark, label: tr('Lời nhắc đã lưu', 'Saved prompts') },
+    { href: '/appearance', icon: Palette, label: tr('Giao diện & dữ liệu', 'Appearance & data') },
     { href: '/personalize', icon: SlidersHorizontal, label: tr('Cá nhân hóa', 'Personalize') },
     { href: '/settings', icon: Settings, label: tr('Hồ sơ & cài đặt', 'Profile & settings') },
   ];
   const isOn = (h: string) => pathname === h || pathname.startsWith(h + '/');
   const [acctOpen, setAcctOpen] = useState(false);
+  const [streakN, setStreakN] = useState(0);
+  useEffect(() => { if (acctOpen) setStreakN(readStreak().n); }, [acctOpen]);
   const acctRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!acctOpen) return;
@@ -330,6 +336,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
           <div className="relative flex items-center gap-1" ref={acctRef}>
             {acctOpen && (
               <div role="menu" className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-[65vh] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-2xl">
+                {streakN > 0 && <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1.5 text-xs text-muted"><Flame size={13} className="text-primary" /> {streakN} {tr('ngày dùng liên tiếp', 'day streak')}</p>}
                 <p className="mono-label px-2.5 pb-1 pt-1.5">{tr('Công cụ', 'Tools')}</p>
                 {tools.map((n) => (
                   <Link key={n.href} href={n.href} role="menuitem" onClick={() => { setAcctOpen(false); onNavigate?.(); }} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-surface2 ${isOn(n.href) ? 'text-primary' : 'text-ink'}`}>
@@ -375,7 +382,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
 }
 
 function mobileTitle(p: string, tr: (a: string, b: string) => string) {
-  const m: [string, string][] = [['/library', tr('Thư viện', 'Library')], ['/projects', tr('Dự án', 'Projects')], ['/prompts', tr('Lời nhắc', 'Prompts')], ['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
+  const m: [string, string][] = [['/library', tr('Thư viện', 'Library')], ['/projects', tr('Dự án', 'Projects')], ['/prompts', tr('Lời nhắc', 'Prompts')], ['/saved', tr('Đã lưu', 'Saved')], ['/appearance', tr('Giao diện', 'Appearance')], ['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
   return m.find(([k]) => p.startsWith(k))?.[1] ?? 'Baochat';
 }
 
@@ -458,6 +465,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <FocusMode />
       <Shortcuts />
       <QuickNote />
+      <PrefsApplier />
       <VoiceChat />
       <Interactions />
     </div>

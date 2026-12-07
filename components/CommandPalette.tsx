@@ -3,15 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BarChart3, Bookmark, Library, FolderKanban, Wrench, BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
+import { AudioLines, BarChart3, Bookmark, EyeOff, Moon, NotebookPen, Palette, Library, FolderKanban, Wrench, BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
+import { VOICE_EVENT } from './VoiceChat';
+import { getUi, setUi } from '@/lib/client/uiprefs';
 
-type Item = { id: string; label: string; hint?: string; icon: LucideIcon; href: string };
+type Item = { id: string; label: string; hint?: string; icon: LucideIcon; href: string; run?: () => void };
 
 /** Ctrl/⌘ + K: nhảy tới trang hoặc cuộc trò chuyện bằng bàn phím. */
 export default function CommandPalette() {
-  const { me, tr } = useApp();
+  const { me, tr, theme, setTheme } = useApp();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -59,18 +61,32 @@ export default function CommandPalette() {
       { id: 'settings', label: tr('Cài đặt', 'Settings'), icon: Settings, href: '/settings' },
       ...(me?.user.isAdmin ? [{ id: 'admin', label: tr('Quản trị', 'Admin'), icon: Shield, href: '/admin' }] : []),
     ];
+    const act: Item[] = [
+      { id: 'a-theme', label: tr('Đổi giao diện sáng/tối', 'Toggle light/dark'), hint: tr('hành động', 'action'), icon: Moon, href: '', run: () => setTheme(theme === 'dark' ? 'light' : 'dark') },
+      { id: 'a-voice', label: tr('Trò chuyện giọng nói', 'Voice chat'), hint: tr('hành động', 'action'), icon: AudioLines, href: '', run: () => window.dispatchEvent(new Event(VOICE_EVENT)) },
+      { id: 'a-note', label: tr('Ghi nhanh', 'Quick note'), hint: tr('hành động', 'action'), icon: NotebookPen, href: '', run: () => window.dispatchEvent(new Event('bc-quicknote-open')) },
+      { id: 'a-priv', label: tr('Bật/tắt chế độ riêng tư', 'Toggle privacy mode'), hint: tr('hành động', 'action'), icon: EyeOff, href: '', run: () => setUi({ privacy: !getUi().privacy }) },
+      { id: 'saved', label: tr('Tin nhắn đã lưu', 'Saved messages'), icon: Bookmark, href: '/saved' },
+      { id: 'appearance', label: tr('Giao diện & dữ liệu', 'Appearance & data'), icon: Palette, href: '/appearance' },
+    ];
+    let pr: Item[] = [];
+    try {
+      const l = JSON.parse(localStorage.getItem('bc_prompts') || '[]') as { id: string; title: string; text: string }[];
+      if (Array.isArray(l) && q.trim()) pr = l.filter((x) => x && x.text && !/\{\{/.test(x.text)).map((x) => ({ id: `p-${x.id}`, label: x.title, hint: tr('lời nhắc', 'prompt'), icon: Bookmark, href: `/?prompt=${encodeURIComponent(x.text)}` }));
+    } catch { /* bỏ qua */ }
     const chats: Item[] = convs.map((c) => ({ id: c.id, label: c.title, hint: tr('trò chuyện', 'chat'), icon: MessageSquare, href: `/c/${c.id}` }));
-    const all = [...base, ...chats];
+    const all = [...base, ...act, ...pr, ...chats];
     const k = q.trim().toLowerCase();
     return k ? all.filter((i) => i.label.toLowerCase().includes(k)) : all.slice(0, 10);
-  }, [q, convs, me, tr]);
+  }, [q, convs, me, tr, theme, setTheme]);
 
   useEffect(() => setIdx(0), [q]);
 
   const go = (i?: Item) => {
     if (!i) return;
     setOpen(false);
-    router.push(i.href);
+    if (i.run) i.run();
+    else router.push(i.href);
   };
 
   return (

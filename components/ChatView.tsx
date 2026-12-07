@@ -10,6 +10,9 @@ import {
   SlidersHorizontal,
   ArrowUp,
   ArrowUpRight,
+  Bookmark,
+  ChevronUp,
+  Search as SearchIcon,
   Camera,
   Check,
   ChevronDown,
@@ -45,6 +48,7 @@ import PromptTools from './PromptTools';
 import Tilt from './Tilt';
 import { VOICE_EVENT } from './VoiceChat';
 import { getVoicePrefs, SPEED_RATE } from '@/lib/client/prefs';
+import { getUi, toggleSaved, readSaved } from '@/lib/client/uiprefs';
 import { useAppName } from '@/lib/client/useAppName';
 import { PRESETS } from '@/lib/ai/presets';
 import { DEEP_META } from '@/lib/ai/deep-meta';
@@ -259,6 +263,18 @@ export default function ChatView() {
     const p = sp0.get('project');
     setProject(p ? p.slice(0, 40) : null);
   }, [urlId]);
+  // Tin nhắn đã lưu, tìm trong chat, bôi chọn để hỏi tiếp
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const f = () => setSavedIds(new Set(readSaved().map((x) => x.id)));
+    f();
+    window.addEventListener('bc-saved-change', f);
+    return () => window.removeEventListener('bc-saved-change', f);
+  }, []);
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQ, setFindQ] = useState('');
+  const [findPos, setFindPos] = useState(0);
+  const [sel, setSel] = useState<{ x: number; y: number; text: string } | null>(null);
   const recRef = useRef<any>(null);
   useEffect(() => {
     try {
@@ -543,6 +559,7 @@ export default function ChatView() {
         setMsgs((cur) => cur.map((m) => (m.id === asstTmp || m.streaming ? { ...m, streaming: false } : m)));
         setBusy(false);
         abortRef.current = null;
+        if (!ac.signal.aborted) notifyDone();
         refresh(); // đồng bộ lại số token chính xác từ server
         if (realConv) bumpConvs();
       }
@@ -805,7 +822,57 @@ export default function ChatView() {
     setTimeout(() => setCopied((c) => (c === m.id ? null : c)), 1500);
   };
 
+  const notifyDone = () => {
+    try {
+      if (!getUi().notify || !document.hidden) return;
+      const old = document.title;
+      document.title = `✓ ${tr('Đã trả lời xong', 'Reply ready')} - ${old}`;
+      const back = () => { if (!document.hidden) { document.title = old; document.removeEventListener('visibilitychange', back); } };
+      document.addEventListener('visibilitychange', back);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        const n = new Notification(tr('Baochat đã trả lời xong', 'Baochat finished replying'), { body: tr('Quay lại tab để xem câu trả lời.', 'Return to the tab to read it.') });
+        n.onclick = () => { window.focus(); n.close(); };
+      }
+    } catch { /* bỏ qua */ }
+  };
+
+  const findMatches = findOpen && findQ.trim() ? msgs.filter((m) => m.content.toLowerCase().includes(findQ.trim().toLowerCase())).map((m) => m.id) : [];
+  const findId = findMatches.length ? findMatches[Math.min(findPos, findMatches.length - 1)] : null;
+  useEffect(() => {
+    if (!findId) return;
+    stickRef.current = false;
+    scrollRef.current?.querySelector(`[data-mid="${findId}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [findId]);
+  useEffect(() => { setFindPos(0); }, [findQ]);
+
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      const sl = window.getSelection();
+      const text = sl?.toString().trim() ?? '';
+      if (!sl || sl.rangeCount === 0 || text.length < 3 || !scrollRef.current?.contains(sl.anchorNode)) { setSel(null); return; }
+      const r = sl.getRangeAt(0).getBoundingClientRect();
+      if (!r.width && !r.height) { setSel(null); return; }
+      setSel({ x: Math.min(Math.max(r.left + r.width / 2, 70), window.innerWidth - 70), y: Math.max(r.top - 8, 56), text: text.slice(0, 4000) });
+    };
+    const h = () => { clearTimeout(t); t = setTimeout(check, 180); };
+    document.addEventListener('selectionchange', h);
+    return () => { clearTimeout(t); document.removeEventListener('selectionchange', h); };
+  }, []);
+  const askSelection = () => {
+    if (!sel) return;
+    const quoted = sel.text.split('\n').map((l) => `> ${l}`).join('\n');
+    setInput((cur) => `${cur ? cur.replace(/\s*$/, '\n\n') : ''}${quoted}\n\n`);
+    window.getSelection()?.removeAllRanges();
+    setSel(null);
+    taRef.current?.focus();
+  };
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (!getUi().enterSends) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); send(); }
+      return;
+    }
     // Không gửi khi đang gõ tiếng Việt bằng IME (Telex/VNI) hoặc ký tự đang ghép
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
       e.preventDefault();
@@ -923,6 +990,17 @@ export default function ChatView() {
         </div>
       </div>
 
+      {sel && (
+        <button
+          onMouseDown={(e) => e.preventDefault()}
+          onTouchStart={(e) => e.preventDefault()}
+          onClick={askSelection}
+          style={{ left: sel.x, top: sel.y }}
+          className="fixed z-[60] -translate-x-1/2 -translate-y-full rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-bg shadow-xl"
+        >
+          {tr('Hỏi tiếp về đoạn này', 'Ask about this')}
+        </button>
+      )}
       {/* Khu vực tin nhắn */}
       <div ref={scrollRef} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[var(--chat-w)] px-4 py-6 sm:px-6">
@@ -975,9 +1053,35 @@ export default function ChatView() {
             </div>
           )}
 
+          {msgs.length > 0 && (
+            <div className="sticky top-2 z-20 flex h-0 justify-end">
+              {findOpen ? (
+                <div className="mt-0 flex h-10 items-center gap-1 rounded-xl border border-line bg-surface px-2 shadow-lg">
+                  <SearchIcon size={14} className="text-muted" />
+                  <input
+                    autoFocus
+                    value={findQ}
+                    onChange={(e) => setFindQ(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') { setFindOpen(false); setFindQ(''); }
+                      if (e.key === 'Enter' && findMatches.length) setFindPos((p) => (e.shiftKey ? (p - 1 + findMatches.length) % findMatches.length : (p + 1) % findMatches.length));
+                    }}
+                    placeholder={tr('Tìm trong chat', 'Find in chat')}
+                    className="w-32 bg-transparent px-1 text-sm outline-none sm:w-44"
+                  />
+                  <span className="font-mono text-[11px] text-muted">{findQ.trim() ? `${findMatches.length ? Math.min(findPos, findMatches.length - 1) + 1 : 0}/${findMatches.length}` : ''}</span>
+                  <button className="icon-btn !h-7 !w-7" disabled={!findMatches.length} onClick={() => setFindPos((p) => (p - 1 + findMatches.length) % findMatches.length)} aria-label="prev"><ChevronUp size={14} /></button>
+                  <button className="icon-btn !h-7 !w-7" disabled={!findMatches.length} onClick={() => setFindPos((p) => (p + 1) % findMatches.length)} aria-label="next"><ChevronDown size={14} /></button>
+                  <button className="icon-btn !h-7 !w-7" onClick={() => { setFindOpen(false); setFindQ(''); }} aria-label="close"><X size={14} /></button>
+                </div>
+              ) : (
+                <button className="icon-btn h-9 w-9 rounded-xl border border-line bg-surface/90 shadow-sm backdrop-blur" onClick={() => setFindOpen(true)} aria-label={tr('Tìm trong chat', 'Find in chat')} title={tr('Tìm trong chat', 'Find in chat')}><SearchIcon size={15} /></button>
+              )}
+            </div>
+          )}
           <div className="space-y-8">
             {msgs.map((m, i) => (
-              <motion.div key={m.k ?? m.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}>
+              <motion.div key={m.k ?? m.id} data-mid={m.id} className={findId === m.id ? 'rounded-xl ring-2 ring-primary/50 ring-offset-4 ring-offset-bg' : undefined} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}>
                 {m.role === 'user' ? (
                   <div className="flex flex-col items-end gap-1.5">
                     {m.attachments.length > 0 && (
@@ -1018,7 +1122,7 @@ export default function ChatView() {
                     ) : (
                       m.content && (
                         <div className="group relative max-w-[85%]">
-                          <div className="whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-surface2 px-4 py-3 leading-7 text-ink">{m.content}</div>
+                          <div data-priv className="whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-surface2 px-4 py-3 leading-7 text-ink">{m.content}</div>
                           {!busy && !m.id.startsWith('tmp-') && (
                             <button
                               className="icon-btn absolute -left-10 top-1/2 hidden h-8 w-8 -translate-y-1/2 group-hover:inline-flex max-lg:inline-flex max-lg:!-left-9"
@@ -1056,6 +1160,11 @@ export default function ChatView() {
                           <button className="icon-btn !h-8 !w-8" onClick={() => quoteMsg(m)} title={tr('Trích dẫn vào ô chat', 'Quote in composer')} aria-label={tr('Trích dẫn', 'Quote')}>
                             <Quote size={15} strokeWidth={1.5} />
                           </button>
+                          {!m.id.startsWith('tmp-') && (
+                            <button className={`icon-btn !h-8 !w-8 ${savedIds.has(m.id) ? '!text-primary' : ''}`} onClick={() => toggleSaved(m.id, m.content, convId)} title={savedIds.has(m.id) ? tr('Bỏ khỏi mục đã lưu', 'Remove from saved') : tr('Lưu tin nhắn này', 'Save this message')} aria-label={tr('Lưu tin nhắn', 'Save message')}>
+                              <Bookmark size={15} strokeWidth={1.5} fill={savedIds.has(m.id) ? 'currentColor' : 'none'} />
+                            </button>
+                          )}
                           {m.content.length > 80 && !m.streaming && (
                             <button className="icon-btn !h-8 !w-8" onClick={() => setCanvasText(m.content)} title={tr('Mở Canvas để chỉnh sửa', 'Open in Canvas')} aria-label="Canvas">
                               <Pencil size={15} strokeWidth={1.5} />

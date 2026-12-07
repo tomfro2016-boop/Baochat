@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Activity, AlertTriangle, Bell, Cpu, Database, Lock, LockOpen, Megaphone, Plus, RefreshCw, ScrollText, Settings2, Trash2, Users, X, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, Bell, Bot, Eye, Cpu, Database, Lock, LockOpen, Megaphone, Plus, RefreshCw, ScrollText, Settings2, Trash2, Users, X, Zap } from 'lucide-react';
 import { ErrorNote, Field, OkNote, Page, Section, Spinner, Stat, Toggle } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { api } from '@/lib/client/api';
 import { fmtNum, timeAgo } from '@/lib/client/util';
 
-type Tab = 'overview' | 'users' | 'models' | 'settings' | 'announcements' | 'logs';
+type Tab = 'overview' | 'users' | 'models' | 'settings' | 'announcements' | 'logs' | 'bots';
 
 const Dot = ({ ok }: { ok: boolean }) => <span className={`inline-block h-2 w-2 rounded-full ${ok ? 'bg-ok' : 'bg-danger'}`} />;
 
@@ -587,6 +587,49 @@ function SettingsTab() {
 }
 
 /* ------------------------------- Thông báo ------------------------------- */
+function BotsTab() {
+  const { tr, lang } = useApp();
+  const [list, setList] = useState<any[] | null>(null);
+  const [rep, setRep] = useState(true);
+  const { err, ok, run } = useAction();
+  const load = useCallback(() => {
+    setList(null);
+    api<{ bots: any[] }>(`/api/admin/bots${rep ? '?filter=reported' : ''}`).then((d) => setList(d.bots)).catch(() => setList([]));
+  }, [rep]);
+  useEffect(load, [load]);
+  const act = (id: string, action: 'unpublish' | 'clear_reports') => run(async () => { await api('/api/admin/bots', { method: 'PATCH', body: { id, action } }); load(); }, tr('Đã cập nhật', 'Updated'));
+  const del = (id: string, name: string) => { if (!confirm(tr(`Xóa chatbot "${name}"?`, `Delete chatbot "${name}"?`))) return; void run(async () => { await api('/api/admin/bots', { method: 'DELETE', body: { id } }); load(); }, tr('Đã xóa', 'Deleted')); };
+  return (
+    <>
+      <Notes err={err} ok={ok} />
+      <Section title={tr('Kiểm duyệt chatbot con', 'Chatbot moderation')} hint={tr('Chatbot bị từ 5 người báo cáo trở lên sẽ tự ẩn khỏi thư viện công khai.', 'Chatbots with 5+ reports are hidden from the public library.')}>
+        <div className="mb-3 flex gap-1.5">
+          <button className={`rounded-full px-3 py-1 text-sm ${rep ? 'bg-surface2' : 'text-muted'}`} onClick={() => setRep(true)}>{tr('Bị báo cáo', 'Reported')}</button>
+          <button className={`rounded-full px-3 py-1 text-sm ${!rep ? 'bg-surface2' : 'text-muted'}`} onClick={() => setRep(false)}>{tr('Tất cả', 'All')}</button>
+        </div>
+        {list === null ? <div className="flex justify-center py-8 text-muted"><Spinner /></div> : list.length === 0 ? <p className="py-6 text-center text-sm text-muted">{tr('Không có chatbot nào.', 'No chatbots.')}</p> : (
+          <ul className="divide-y divide-line rounded-xl border border-line">
+            {list.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface2 text-xl">{b.emoji}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{b.name} <span className="font-mono text-[10px] font-normal text-muted">{b.ui_mode}{b.is_public ? ' · public' : ' · private'}</span></span>
+                  <span className="block truncate text-xs text-muted">{b.owner_name} ({b.owner_email}) · {b.uses} {tr('lượt', 'chats')} · {timeAgo(b.created_at, lang)}</span>
+                </span>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs ${b.reports >= 5 ? 'bg-danger/15 text-danger' : b.reports > 0 ? 'bg-surface2' : 'text-muted'}`}>{b.reports} {tr('báo cáo', 'reports')}</span>
+                <a className="icon-btn !h-8 !w-8" href={`/bots/${b.id}`} target="_blank" rel="noopener noreferrer" title={tr('Xem', 'View')} aria-label="view"><Eye size={15} /></a>
+                {b.reports > 0 && <button className="btn btn-ghost !py-1 text-xs" onClick={() => act(b.id, 'clear_reports')}>{tr('Bỏ qua báo cáo', 'Dismiss')}</button>}
+                {b.is_public && <button className="btn btn-ghost !py-1 text-xs" onClick={() => act(b.id, 'unpublish')}>{tr('Gỡ công khai', 'Unpublish')}</button>}
+                <button className="icon-btn !h-8 !w-8 hover:!text-danger" onClick={() => del(b.id, b.name)} aria-label="delete"><Trash2 size={15} /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </>
+  );
+}
+
 function AnnouncementsTab() {
   const { tr, lang } = useApp();
   const [list, setList] = useState<any[] | null>(null);
@@ -708,6 +751,7 @@ export default function AdminPage() {
     { id: 'models', icon: Cpu, label: 'Models & API' },
     { id: 'settings', icon: Settings2, label: tr('Cấu hình', 'Config') },
     { id: 'announcements', icon: Bell, label: tr('Thông báo', 'Announcements') },
+    { id: 'bots', icon: Bot, label: tr('Chatbot con', 'Chatbots') },
     { id: 'logs', icon: ScrollText, label: tr('Nhật ký', 'Logs') },
   ];
 
@@ -729,6 +773,7 @@ export default function AdminPage() {
       {tab === 'models' && <ModelsTab />}
       {tab === 'settings' && <SettingsTab />}
       {tab === 'announcements' && <AnnouncementsTab />}
+      {tab === 'bots' && <BotsTab />}
       {tab === 'logs' && <LogsTab />}
     </Page>
   );

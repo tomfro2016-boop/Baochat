@@ -386,3 +386,32 @@ CREATE TABLE IF NOT EXISTS projects (
   created_at    timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, name)
 );
+
+-- Đợt 25: chatbot con
+CREATE TABLE IF NOT EXISTS bots (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id      uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name          text NOT NULL,
+  emoji         text NOT NULL DEFAULT '🤖',
+  tagline       text NOT NULL DEFAULT '',
+  intro         text NOT NULL DEFAULT '',
+  personality   text NOT NULL DEFAULT '',
+  instructions  text NOT NULL DEFAULT '',
+  greeting      text NOT NULL DEFAULT '',
+  starters      jsonb NOT NULL DEFAULT '[]'::jsonb,
+  ui_mode       text NOT NULL DEFAULT 'default' CHECK (ui_mode IN ('default','html')),
+  html          text,
+  is_public     boolean NOT NULL DEFAULT false,
+  uses          integer NOT NULL DEFAULT 0,
+  reports       integer NOT NULL DEFAULT 0,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS bots_public_idx ON bots (is_public, uses DESC);
+CREATE INDEX IF NOT EXISTS bots_owner_idx ON bots (owner_id, updated_at DESC);
+CREATE TABLE IF NOT EXISTS bot_reports (
+  bot_id   uuid NOT NULL REFERENCES bots(id) ON DELETE CASCADE,
+  user_id  uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (bot_id, user_id)
+);

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AudioLines, BarChart3, Bookmark, EyeOff, Moon, NotebookPen, Palette, Library, FolderKanban, Wrench, BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
+import { AudioLines, Bot, BarChart3, Bookmark, EyeOff, Moon, NotebookPen, Palette, Library, FolderKanban, Wrench, BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 import { VOICE_EVENT } from './VoiceChat';
@@ -46,6 +46,7 @@ export default function CommandPalette() {
   const items = useMemo<Item[]>(() => {
     const base: Item[] = [
       { id: 'new', label: tr('Cuộc trò chuyện mới', 'New chat'), icon: Plus, href: '/' },
+      { id: 'bots', label: tr('Chatbot con', 'Chatbots'), icon: Bot, href: '/bots' },
       { id: 'library', label: tr('Thư viện', 'Library'), icon: Library, href: '/library' },
       { id: 'projects', label: tr('Dự án', 'Projects'), icon: FolderKanban, href: '/projects' },
       { id: 'prompts', label: tr('Lời nhắc đã lưu', 'Saved prompts'), icon: Bookmark, href: '/prompts' },

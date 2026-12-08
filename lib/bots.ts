@@ -54,6 +54,6 @@ export const LIST_COLS = `b.id, b.name, b.emoji, b.tagline, b.ui_mode, b.uses, b
   u.display_name AS owner_name, ap.id AS author_id, ap.pen_name AS author_name`;
 export const LIST_JOIN = 'FROM bots b JOIN users u ON u.id = b.owner_id LEFT JOIN author_profiles ap ON ap.user_id = b.owner_id';
 
-export function shapeList(rows: Record<string, any>[], userId: string) {
+export function shapeList(rows: Record<string, any>[], userId: string): Record<string, any>[] {
   return rows.map((r) => ({ ...r, mine: r.owner_id === userId, owner_id: undefined, author_name: r.author_name || r.owner_name, owner_name: undefined }));
 }

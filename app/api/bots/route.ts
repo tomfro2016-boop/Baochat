@@ -21,8 +21,8 @@ export const GET = handler(async (req) => {
     const p = add(`%${term}%`);
     where += ` AND (b.name ILIKE ${p} OR b.tagline ILIKE ${p} OR u.display_name ILIKE ${p} OR ap.pen_name ILIKE ${p})`;
   }
-  if ((CATEGORY_IDS as string[]).includes(cat)) where += ` AND b.categories @> ARRAY[${add(cat)}]::text[]`;
-  if ((PERSONA_IDS as string[]).includes(pers)) where += ` AND b.persona = ${add(pers)}`;
+  if ((CATEGORY_IDS as readonly string[]).includes(cat)) where += ` AND b.categories @> ARRAY[${add(cat)}]::text[]`;
+  if ((PERSONA_IDS as readonly string[]).includes(pers)) where += ` AND b.persona = ${add(pers)}`;
   const rows = await dbGuard(() => q<Record<string, any>>(`SELECT ${LIST_COLS} ${LIST_JOIN} WHERE ${where} ORDER BY ${sort} LIMIT 60`, params));
   return json({ bots: shapeList(rows, u.id) });
 });

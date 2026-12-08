@@ -47,3 +47,29 @@ CREATE TABLE IF NOT EXISTS bot_reports (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (bot_id, user_id)
 );
+
+-- Đợt 26: phân loại, ảnh bìa, tác giả, xếp hạng chatbot
+ALTER TABLE bots ADD COLUMN IF NOT EXISTS categories text[] NOT NULL DEFAULT '{}';
+ALTER TABLE bots ADD COLUMN IF NOT EXISTS persona text NOT NULL DEFAULT '';
+ALTER TABLE bots ADD COLUMN IF NOT EXISTS cover text;
+ALTER TABLE bots ADD COLUMN IF NOT EXISTS likes integer NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS bots_cat_idx ON bots USING gin (categories);
+CREATE TABLE IF NOT EXISTS bot_likes (
+  bot_id uuid NOT NULL REFERENCES bots(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (bot_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS bot_uses (
+  bot_id uuid NOT NULL REFERENCES bots(id) ON DELETE CASCADE,
+  day date NOT NULL,
+  n integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (bot_id, day)
+);
+CREATE TABLE IF NOT EXISTS author_profiles (
+  id uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  pen_name text NOT NULL DEFAULT '',
+  bio text NOT NULL DEFAULT '',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);

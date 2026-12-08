@@ -2,14 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUp, Check, Flag, Info, Link2, Pencil, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, Flag, Heart, Info, Link2, Pencil, RotateCcw, X } from 'lucide-react';
 import Markdown from '@/components/Markdown';
 import { ErrorNote, Spinner } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { api } from '@/lib/client/api';
 import { BOT_CSP } from '@/lib/client/bot-template';
+import { BotCover } from '@/components/bots/BotCard';
 
-type Bot = { id: string; name: string; emoji: string; tagline: string; intro: string; greeting: string; starters: string[]; ui_mode: 'default' | 'html'; html: string | null; is_public: boolean; uses: number; owner_name: string; mine: boolean };
+type Bot = { id: string; name: string; emoji: string; tagline: string; intro: string; greeting: string; starters: string[]; ui_mode: 'default' | 'html'; html: string | null; is_public: boolean; uses: number; likes: number; liked: boolean; mine: boolean; categories: string[]; persona: string; has_cover: boolean; ver: number | string; author_id: string | null; author_name: string };
 type Msg = { role: 'user' | 'assistant'; content: string };
 
 export default function BotChat({ id }: { id: string }) {
@@ -98,6 +99,13 @@ export default function BotChat({ id }: { id: string }) {
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy]);
 
+  const like = async () => {
+    if (!bot) return;
+    try {
+      const d = await api<{ liked: boolean; likes: number }>(`/api/bots/${id}/like`, { method: 'POST' });
+      setBot((b) => (b ? { ...b, liked: d.liked, likes: d.likes } : b));
+    } catch (e) { setNote(e instanceof Error ? e.message : String(e)); }
+  };
   const share = async () => {
     try { await navigator.clipboard.writeText(`${window.location.origin}/bots/${id}`); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* bỏ qua */ }
   };
@@ -118,10 +126,11 @@ export default function BotChat({ id }: { id: string }) {
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface2 text-lg">{bot.emoji}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{bot.name}</p>
-          <p className="truncate text-[11px] text-muted">{bot.tagline || tr(`bởi ${bot.owner_name}`, `by ${bot.owner_name}`)}</p>
+          <p className="truncate text-[11px] text-muted">{bot.tagline || tr(`bởi ${bot.author_name}`, `by ${bot.author_name}`)}</p>
         </div>
         <button className="icon-btn" onClick={() => setInfo(true)} aria-label={tr('Giới thiệu', 'About')} title={tr('Giới thiệu', 'About')}><Info size={17} /></button>
         <button className="icon-btn" onClick={clear} aria-label={tr('Cuộc trò chuyện mới', 'New conversation')} title={tr('Cuộc trò chuyện mới', 'New conversation')}><RotateCcw size={16} /></button>
+        <button className={`icon-btn ${bot.liked ? '!text-danger' : ''}`} onClick={() => void like()} aria-label={tr('Yêu thích', 'Like')} title={`${bot.likes} ${tr('lượt thích', 'likes')}`}><Heart size={16} fill={bot.liked ? 'currentColor' : 'none'} /></button>
         {bot.is_public && <button className="icon-btn" onClick={() => void share()} aria-label={tr('Sao chép liên kết', 'Copy link')} title={tr('Sao chép liên kết', 'Copy link')}>{copied ? <Check size={16} /> : <Link2 size={16} />}</button>}
         {bot.mine ? <Link href={`/bots/${id}/edit`} className="icon-btn" aria-label={tr('Sửa', 'Edit')} title={tr('Sửa', 'Edit')}><Pencil size={16} /></Link> : <button className="icon-btn" onClick={() => void report()} aria-label={tr('Báo cáo', 'Report')} title={tr('Báo cáo', 'Report')}><Flag size={16} /></button>}
       </div>
@@ -135,8 +144,13 @@ export default function BotChat({ id }: { id: string }) {
             <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6">
               {msgs.length === 0 && (
                 <div className="py-6 text-center">
-                  <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-surface2 text-3xl">{bot.emoji}</span>
+                  <BotCover b={bot} className="mx-auto mb-4 aspect-[2/1] w-full max-w-md rounded-2xl" />
+                  <span className="mx-auto -mt-12 grid h-16 w-16 place-items-center rounded-full border-4 border-bg bg-surface2 text-3xl">{bot.emoji}</span>
                   <h1 className="font-display mt-3 text-2xl">{bot.name}</h1>
+                  <div className="mt-2 flex flex-wrap justify-center gap-1">
+                    {bot.persona && <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs text-primary">{bot.persona}</span>}
+                    {bot.categories.map((c) => <span key={c} className="rounded-full bg-surface2 px-2.5 py-0.5 text-xs text-muted">{c}</span>)}
+                  </div>
                   {bot.intro && <p className="mx-auto mt-2 max-w-md whitespace-pre-wrap text-sm text-muted">{bot.intro}</p>}
                   {bot.starters.length > 0 && (
                     <div className="mx-auto mt-5 grid max-w-md gap-2">
@@ -181,8 +195,8 @@ export default function BotChat({ id }: { id: string }) {
             <div className="mb-3 flex items-center"><h2 className="font-display flex-1 text-xl">{bot.emoji} {bot.name}</h2><button className="icon-btn" onClick={() => setInfo(false)} aria-label="close"><X size={18} /></button></div>
             {bot.tagline && <p className="text-sm">{bot.tagline}</p>}
             {bot.intro && <p className="mt-2 whitespace-pre-wrap text-sm text-muted">{bot.intro}</p>}
-            <p className="mt-3 text-xs text-muted">{tr(`Tạo bởi ${bot.owner_name} · ${bot.uses} lượt trò chuyện`, `By ${bot.owner_name} · ${bot.uses} chats`)}</p>
-            <p className="mt-2 text-xs text-muted">{tr('Chatbot do người dùng tạo, câu trả lời của AI có thể sai. Cuộc trò chuyện tiêu tốn token của chính bạn và được lưu trên thiết bị này.', 'User-made chatbot; AI answers can be wrong. Chats use your own tokens and are stored on this device.')}</p>
+            <p className="mt-3 text-xs text-muted">{tr('Tạo bởi', 'By')} {bot.author_id ? <Link href={`/bots/author/${bot.author_id}`} className="underline">{bot.author_name}</Link> : bot.author_name} · {bot.uses} {tr('lượt trò chuyện', 'chats')} · {bot.likes} {tr('lượt thích', 'likes')}</p>
+            <p className="mt-2 text-xs text-muted">{tr('Chatbot do người dùng tạo, câu trả lời của AI có thể sai. Trò chuyện với chatbot không tốn token; lịch sử được lưu trên thiết bị này.', 'User-made chatbot; AI answers can be wrong. Chatting is free of tokens; history is stored on this device.')}</p>
             {bot.ui_mode === 'html' && !bot.mine && <p className="mt-2 text-xs text-muted">{tr('Giao diện do người tạo cung cấp, chạy trong khung cô lập: không đọc được tài khoản hay dữ liệu của bạn và không truy cập được mạng.', 'The interface is supplied by the creator and runs in an isolated frame: it cannot read your account or data, or reach the network.')}</p>}
           </div>
         </div>

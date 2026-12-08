@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, FileCode2, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, FileCode2, ImagePlus, Trash2, Upload, X } from 'lucide-react';
+import { CATEGORY_IDS, PERSONA_IDS } from '@/lib/bot-meta';
 import { ErrorNote, Spinner } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { api } from '@/lib/client/api';
 import { BOT_BRIDGE_DOC, BOT_TEMPLATE } from '@/lib/client/bot-template';
 
-type Form = { name: string; emoji: string; tagline: string; intro: string; personality: string; instructions: string; greeting: string; starters: string; ui_mode: 'default' | 'html'; html: string; is_public: boolean };
-const EMPTY: Form = { name: '', emoji: '🤖', tagline: '', intro: '', personality: '', instructions: '', greeting: '', starters: '', ui_mode: 'default', html: '', is_public: false };
+type Form = { persona: string; categories: string[]; name: string; emoji: string; tagline: string; intro: string; personality: string; instructions: string; greeting: string; starters: string; ui_mode: 'default' | 'html'; html: string; is_public: boolean };
+const EMPTY: Form = { persona: '', categories: [], name: '', emoji: '🤖', tagline: '', intro: '', personality: '', instructions: '', greeting: '', starters: '', ui_mode: 'default', html: '', is_public: false };
 const EMOJIS = ['🤖', '🧠', '🦊', '🐱', '🐼', '🦉', '🧙', '👩‍🏫', '👨‍🍳', '💬', '📚', '🎨', '🎮', '💡', '🌱', '🚀'];
 
 export default function BotEditor({ id }: { id?: string }) {
@@ -21,6 +22,10 @@ export default function BotEditor({ id }: { id?: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [doc, setDoc] = useState(false);
+  // cover: undefined = giữ nguyên, null = xóa, chuỗi = ảnh mới
+  const [cover, setCover] = useState<string | null | undefined>(undefined);
+  const [hadCover, setHadCover] = useState<string | null>(null);
+  const coverRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -28,13 +33,39 @@ export default function BotEditor({ id }: { id?: string }) {
     api<{ bot: Record<string, any> }>(`/api/bots/${id}`)
       .then(({ bot }) => {
         if (!bot.mine) { router.replace(`/bots/${id}`); return; }
-        setF({ name: bot.name, emoji: bot.emoji, tagline: bot.tagline, intro: bot.intro, personality: bot.personality ?? '', instructions: bot.instructions ?? '', greeting: bot.greeting, starters: (bot.starters as string[]).join('\n'), ui_mode: bot.ui_mode, html: bot.html ?? '', is_public: bot.is_public });
+        setHadCover(bot.has_cover ? `/api/bots/${id}/cover?v=${bot.ver}` : null);
+        setF({ persona: bot.persona ?? '', categories: bot.categories ?? [], name: bot.name, emoji: bot.emoji, tagline: bot.tagline, intro: bot.intro, personality: bot.personality ?? '', instructions: bot.instructions ?? '', greeting: bot.greeting, starters: (bot.starters as string[]).join('\n'), ui_mode: bot.ui_mode, html: bot.html ?? '', is_public: bot.is_public });
       })
       .catch((e) => setErr(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoading(false));
   }, [id, router]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
+
+  const pickCover = async (file: File) => {
+    setErr('');
+    if (!file.type.startsWith('image/')) { setErr(tr('Hãy chọn một tệp ảnh.', 'Please choose an image file.')); return; }
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img')); i.src = url; });
+      const W = 960, H = 480;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      if (!ctx) throw new Error('canvas');
+      const r = Math.max(W / img.width, H / img.height);
+      const w = img.width * r, h = img.height * r;
+      ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+      URL.revokeObjectURL(url);
+      let out = c.toDataURL('image/jpeg', 0.82);
+      if (out.length > 420_000) out = c.toDataURL('image/jpeg', 0.6);
+      if (out.length > 440_000) { setErr(tr('Ảnh quá phức tạp, hãy chọn ảnh khác.', 'Image is too detailed; pick another.')); return; }
+      setCover(out);
+    } catch {
+      setErr(tr('Không đọc được ảnh này.', 'Could not read this image.'));
+    }
+  };
+  const toggleCat = (c: string) => setF((x) => ({ ...x, categories: x.categories.includes(c) ? x.categories.filter((y) => y !== c) : x.categories.length >= 3 ? x.categories : [...x.categories, c] }));
 
   const pickFile = async (file: File) => {
     setErr('');
@@ -45,7 +76,12 @@ export default function BotEditor({ id }: { id?: string }) {
   const save = async () => {
     setErr('');
     if (!f.name.trim()) { setErr(tr('Hãy đặt tên cho chatbot.', 'Please name your chatbot.')); return; }
+    if (!f.persona) { setErr(tr('Hãy chọn tính cách cho chatbot (bắt buộc).', 'Choose a personality (required).')); return; }
+    if (!f.categories.length) { setErr(tr('Hãy chọn ít nhất 1 phân loại.', 'Choose at least one category.')); return; }
     const body = {
+      persona: f.persona,
+      categories: f.categories,
+      cover,
       name: f.name.trim(),
       emoji: f.emoji.trim() || '🤖',
       tagline: f.tagline.trim(),
@@ -105,9 +141,42 @@ export default function BotEditor({ id }: { id?: string }) {
           </section>
 
           <section className="card space-y-4 p-5">
+            <h2 className="text-base font-semibold">{tr('Ảnh bìa', 'Cover image')}</h2>
+            <div className="overflow-hidden rounded-xl bg-surface2">
+              {(cover ?? (cover === null ? null : hadCover)) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={(cover ?? hadCover) as string} alt="" className="aspect-[2/1] w-full object-cover" />
+              ) : <div className="grid aspect-[2/1] w-full place-items-center text-sm text-muted">{tr('Chưa có ảnh bìa, thư viện sẽ dùng nền màu và biểu tượng.', 'No cover; the library will use a colour and your emoji.')}</div>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn btn-ghost" onClick={() => coverRef.current?.click()}><ImagePlus size={15} /> {tr('Chọn ảnh bìa', 'Choose cover')}</button>
+              {(cover || (cover === undefined && hadCover)) && <button type="button" className="btn btn-ghost" onClick={() => setCover(null)}><X size={15} /> {tr('Gỡ ảnh bìa', 'Remove')}</button>}
+              <input ref={coverRef} type="file" accept="image/*" hidden onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; if (x) void pickCover(x); }} />
+            </div>
+            <p className="text-[11px] text-muted">{tr('Ảnh được cắt về tỉ lệ 2:1 và thu nhỏ ngay trên máy bạn.', 'Cropped to 2:1 and resized on your device.')}</p>
+          </section>
+
+          <section className="card space-y-4 p-5">
+            <h2 className="text-base font-semibold">{tr('Phân loại', 'Classification')}</h2>
+            <div>
+              <label className="label">{tr('Tính cách (bắt buộc, chọn 1)', 'Personality (required, pick 1)')}</label>
+              <div className="flex flex-wrap gap-1.5">
+                {PERSONA_IDS.map((p) => <button key={p} type="button" aria-pressed={f.persona === p} onClick={() => set('persona', p)} className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${f.persona === p ? 'border-primary bg-primary/10 text-ink' : 'border-line text-muted hover:text-ink'}`}>{p}</button>)}
+              </div>
+            </div>
+            <div>
+              <label className="label">{tr('Loại chatbot (bắt buộc, chọn 1 đến 3)', 'Categories (required, pick 1 to 3)')}</label>
+              <div className="flex flex-wrap gap-1.5">
+                {CATEGORY_IDS.map((c) => <button key={c} type="button" aria-pressed={f.categories.includes(c)} onClick={() => toggleCat(c)} className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${f.categories.includes(c) ? 'border-primary bg-primary/10 text-ink' : 'border-line text-muted hover:text-ink'}`}>{c}</button>)}
+              </div>
+              <p className="mt-1 text-[11px] text-muted">{f.categories.length}/3 · {tr('Giúp mọi người tìm thấy chatbot của bạn dễ hơn.', 'Helps people find your chatbot.')}</p>
+            </div>
+          </section>
+
+          <section className="card space-y-4 p-5">
             <h2 className="text-base font-semibold">{tr('Cách chatbot suy nghĩ và trả lời', 'How it thinks and answers')}</h2>
             <div>
-              <label className="label">{tr('Tính cách và giọng điệu', 'Personality and tone')}</label>
+              <label className="label">{tr('Mô tả thêm về tính cách và giọng điệu', 'More about personality and tone')}</label>
               <textarea className="input min-h-[5rem]" maxLength={1000} value={f.personality} onChange={(e) => set('personality', e.target.value)} placeholder={tr('VD: Vui vẻ, kiên nhẫn, hay khích lệ, dùng ví dụ đời thường.', 'e.g. Cheerful, patient, encouraging.')} />
             </div>
             <div>
@@ -154,7 +223,7 @@ export default function BotEditor({ id }: { id?: string }) {
 
           <section className="card p-5">
             <button type="button" role="switch" aria-checked={f.is_public} onClick={() => set('is_public', !f.is_public)} className="flex w-full items-center gap-3 text-left">
-              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{tr('Công khai trong thư viện chatbot', 'Publish to the chatbot library')}</span><span className="block text-xs text-muted">{tr('Ai cũng tìm thấy và trò chuyện được. Họ dùng token của chính họ; hướng dẫn chi tiết của bạn vẫn được giữ kín.', 'Anyone can find and chat. They use their own tokens; your detailed instructions stay private.')}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{tr('Công khai trong thư viện chatbot', 'Publish to the chatbot library')}</span><span className="block text-xs text-muted">{tr('Ai cũng tìm thấy và trò chuyện được, miễn phí. Hồ sơ tác giả của bạn sẽ hiện trên chatbot; hướng dẫn chi tiết vẫn được giữ kín.', 'Anyone can find and chat, free. Your author profile is shown; your detailed instructions stay private.')}</span></span>
               <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${f.is_public ? 'bg-primary' : 'bg-line'}`}><span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-150 ${f.is_public ? 'translate-x-5' : ''}`} /></span>
             </button>
           </section>

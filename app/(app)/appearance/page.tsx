@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Download, Flame, Upload } from 'lucide-react';
+import Link from 'next/link';
+import { Download, Flame, TreePine, Upload } from 'lucide-react';
 import { OkNote, ErrorNote, Page, Section } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { getUi, readStreak, setUi, UI_EVENT, type Streak, type UiPrefs } from '@/lib/client/uiprefs';
@@ -80,6 +81,10 @@ export default function AppearancePage() {
   return (
     <Page title={tr('Giao diện & dữ liệu', 'Appearance & data')} subtitle={tr('Các tuỳ chọn lưu ngay trên thiết bị này, không tốn token.', 'Options stored on this device; no tokens used.')}>
       <div className="space-y-8">
+        <Section title={tr('Chủ đề sự kiện', 'Event theme')} hint={tr('Sự kiện Noel đổi toàn bộ giao diện và có nhiều trò chơi. Bật/tắt ngay trong trang sự kiện.', 'The Christmas event restyles the whole app and adds games. Switch it on or off on its page.')}>
+          <Link href="/noel" className="btn btn-ghost"><TreePine size={15} /> {tr('Mở Sự kiện Noel', 'Open Christmas event')}</Link>
+        </Section>
+
         <Section title={tr('Chuỗi ngày dùng', 'Usage streak')}>
           <div className="flex items-center gap-4 rounded-xl border border-line px-4 py-4">
             <span className="grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary"><Flame size={22} /></span>

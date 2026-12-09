@@ -1,7 +1,7 @@
 // Tuỳ chọn giao diện lưu trên thiết bị (localStorage). Không gọi máy chủ, không tốn token.
 export type UiPrefs = { font: number; enterSends: boolean; notify: boolean; privacy: boolean };
 export const DEFAULT_UI: UiPrefs = { font: 100, enterSends: true, notify: false, privacy: false };
-const KEY = 'bc_ui';
+const KEY = 'bc_uip'; // khác 'bc_ui' (Cài đặt > Giao diện) để không ghi đè lẫn nhau
 export const UI_EVENT = 'bc-ui-change';
 
 export function getUi(): UiPrefs {
@@ -74,4 +74,13 @@ export function toggleSaved(id: string, text: string, conv: string | null) {
   const has = l.some((s) => s.id === id);
   writeSaved(has ? l.filter((s) => s.id !== id) : [{ id, text: text.slice(0, 20000), conv, at: Date.now() }, ...l]);
   return !has;
+}
+
+// Sự kiện Noel
+export function daysToChristmas(now = new Date()) {
+  let t = new Date(now.getFullYear(), 11, 25);
+  if (now.getTime() > t.getTime() + 86400000) t = new Date(now.getFullYear() + 1, 11, 25);
+  const a = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const b = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  return Math.round((b - a) / 86400000);
 }

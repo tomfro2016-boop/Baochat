@@ -90,7 +90,7 @@ export default function BotsPage() {
         </div>
       }
     >
-      <div className="no-scrollbar mb-4 flex gap-1.5 overflow-x-auto">
+      <div className="mb-4 flex flex-wrap gap-1.5">
         {tabs.map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm transition-colors ${tab === k ? 'bg-ink text-bg' : 'bg-surface2 text-muted hover:text-ink'}`}>
             {k === 'rank' && <Crown size={13} />}{l}
@@ -115,13 +115,13 @@ export default function BotsPage() {
 
       {(tab === 'discover' || tab === 'mine') && (
         <div className="mb-5 space-y-2">
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="mono-label mr-1 shrink-0 self-center">{tr('loại', 'type')}</span>
             {['', ...CATEGORY_IDS].map((c) => (
               <button key={c || 'all'} onClick={() => setCat(c)} className={`shrink-0 rounded-full border px-3 py-1 text-xs transition-colors ${cat === c ? 'border-primary bg-primary/10 text-ink' : 'border-line text-muted hover:text-ink'}`}>{c || tr('Tất cả', 'All')}</button>
             ))}
           </div>
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="mono-label mr-1 shrink-0 self-center">{tr('tính cách', 'persona')}</span>
             {['', ...PERSONA_IDS].map((c) => (
               <button key={c || 'all'} onClick={() => setPers(c)} className={`shrink-0 rounded-full border px-3 py-1 text-xs transition-colors ${pers === c ? 'border-primary bg-primary/10 text-ink' : 'border-line text-muted hover:text-ink'}`}>{c || tr('Tất cả', 'All')}</button>
@@ -131,7 +131,7 @@ export default function BotsPage() {
       )}
 
       {tab === 'rank' && (
-        <div className="mb-5 flex gap-1.5 overflow-x-auto">
+        <div className="mb-5 flex flex-wrap gap-1.5">
           {([['week', tr('Chatbot tuần này', 'Bots this week')], ['all', tr('Chatbot mọi thời đại', 'Bots all time')], ['liked', tr('Được yêu thích', 'Most liked')], ['authors', tr('Tác giả', 'Authors')]] as const).map(([k, l]) => (
             <button key={k} onClick={() => setRank(k)} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm ${rank === k ? 'border-primary bg-primary/10' : 'border-line text-muted hover:text-ink'}`}>{l}</button>
           ))}

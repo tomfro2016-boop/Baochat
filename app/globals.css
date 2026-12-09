@@ -332,3 +332,37 @@ html.bc-private [data-priv]:hover,
 html.bc-private .prose-bc:active,
 html.bc-private [data-priv]:active { filter: none; }
 @media (prefers-reduced-motion: reduce) { html.bc-private .prose-bc, html.bc-private [data-priv] { transition: none; } }
+
+/* Giao diện Noel (bật ở trang Sự kiện Noel) */
+html.noel:root[data-theme='light'] {
+  --bg: 252 245 243; --surface: 255 252 250; --surface2: 249 231 227; --line: 236 210 204;
+  --primary: 198 40 40 !important; --accent: 46 125 50 !important; --on-primary: 255 255 255 !important;
+}
+html.noel:root[data-theme='dark'] {
+  --bg: 17 26 21; --surface: 23 35 28; --surface2: 33 48 39; --line: 52 72 60;
+  --primary: 229 83 83 !important; --accent: 102 187 106 !important; --on-primary: 255 255 255 !important;
+}
+.noel-garland {
+  position: fixed; left: 0; right: 0; top: 0; height: 14px; z-index: 60; pointer-events: none;
+  background-image:
+    radial-gradient(circle at 10px 7px, #e53935 0 4px, transparent 5px),
+    radial-gradient(circle at 58px 7px, #fbc02d 0 4px, transparent 5px);
+  background-size: 96px 14px; background-repeat: repeat-x;
+  animation: noel-tw 1.4s ease-in-out infinite alternate;
+}
+.noel-garland-b {
+  background-image:
+    radial-gradient(circle at 34px 7px, #43a047 0 4px, transparent 5px),
+    radial-gradient(circle at 82px 7px, #1e88e5 0 4px, transparent 5px);
+  animation-delay: -0.7s;
+}
+@keyframes noel-tw { from { opacity: 0.3; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .noel-garland { animation: none; } }
+
+/* Giao diện tổng thể: nền ảnh người dùng tải lên (chỉ khi bật) */
+html[data-skin-img] body {
+  background-image: linear-gradient(rgb(var(--bg) / var(--skin-dim, 0.75)), rgb(var(--bg) / var(--skin-dim, 0.75))), var(--skin-img);
+  background-size: cover; background-position: center; background-attachment: fixed;
+}
+html[data-skin-img] .bg-bg { background-color: rgb(var(--bg) / 0.55) !important; }
+html[data-skin-img] .bg-surface { background-color: rgb(var(--surface) / 0.8) !important; backdrop-filter: blur(6px); }

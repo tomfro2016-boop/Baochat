@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AudioLines, Bot, Bookmark, Flame, Palette, Library, FolderKanban, NotebookPen, LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { AudioLines, TreePine, Bot, Bookmark, Flame, Palette, Library, FolderKanban, NotebookPen, LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
@@ -16,7 +16,10 @@ import FocusMode from './FocusMode';
 import Shortcuts from './Shortcuts';
 import QuickNote from './QuickNote';
 import PrefsApplier from './PrefsApplier';
+import SkinApplier from './SkinApplier';
+import NoelFx from './NoelFx';
 import { readStreak } from '@/lib/client/uiprefs';
+import { noelState, getNoelPref, NOEL_EVENT } from '@/lib/client/noel';
 import VoiceChat, { VOICE_EVENT } from './VoiceChat';
 import Interactions from './Interactions';
 import { pctColor } from '@/lib/client/pm';
@@ -130,6 +133,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
     { href: '/studio', icon: Wand2, label: 'Studio' },
     { href: '/life', icon: BookOpen, label: tr('Sổ tay', 'Notebook') },
     { href: '/rooms', icon: Users, label: tr('Phòng AI', 'AI rooms') },
+    { href: '/noel', icon: TreePine, label: tr('Sự kiện Noel', 'Christmas event') },
   ];
   const tools = [
     { href: '/tools', icon: PenLine, label: tr('Công cụ viết', 'Writing tools') },
@@ -140,6 +144,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
   const account = [
     { href: '/saved', icon: Bookmark, label: tr('Tin nhắn đã lưu', 'Saved messages') },
     { href: '/prompts', icon: Bookmark, label: tr('Lời nhắc đã lưu', 'Saved prompts') },
+    { href: '/skins', icon: Palette, label: tr('Giao diện tổng thể', 'Whole-app theme') },
     { href: '/appearance', icon: Palette, label: tr('Giao diện & dữ liệu', 'Appearance & data') },
     { href: '/personalize', icon: SlidersHorizontal, label: tr('Cá nhân hóa', 'Personalize') },
     { href: '/settings', icon: Settings, label: tr('Hồ sơ & cài đặt', 'Profile & settings') },
@@ -147,6 +152,13 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
   const isOn = (h: string) => pathname === h || pathname.startsWith(h + '/');
   const [acctOpen, setAcctOpen] = useState(false);
   const [streakN, setStreakN] = useState(0);
+  const [noelOn, setNoelOn] = useState(false);
+  useEffect(() => {
+    const f = () => setNoelOn(getNoelPref() && noelState().active);
+    f();
+    window.addEventListener(NOEL_EVENT, f);
+    return () => window.removeEventListener(NOEL_EVENT, f);
+  }, []);
   useEffect(() => { if (acctOpen) setStreakN(readStreak().n); }, [acctOpen]);
   const acctRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -192,13 +204,12 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
       </div>
 
       <div className="px-3">
-        <Link href="/" onClick={onNavigate} className="btn-primary w-full !h-9 justify-start !px-3">
-          <Plus size={16} strokeWidth={1.75} /> {tr('Cuộc trò chuyện mới', 'New chat')}
-          <span className="ml-auto hidden gap-1 opacity-80 lg:flex"><kbd className="!border-white/30 !bg-white/10 !text-inherit">Alt</kbd><kbd className="!border-white/30 !bg-white/10 !text-inherit">N</kbd></span>
+        <Link href="/" onClick={onNavigate} title="Alt + N" className="btn-primary w-full !h-9 justify-start !px-3">
+          <Plus size={16} strokeWidth={1.75} className="shrink-0" /> <span className="min-w-0 truncate whitespace-nowrap">{tr('Cuộc trò chuyện mới', 'New chat')}</span>
         </Link>
         <div className="relative mt-2">
           <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input className="input !bg-transparent pl-9 pr-16" placeholder={tr('Tìm cuộc trò chuyện', 'Search conversations')} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="input !bg-transparent pl-9 pr-16" placeholder={tr('Tìm trò chuyện', 'Search chats')} value={query} onChange={(e) => setQuery(e.target.value)} />
           <span className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 gap-1 lg:flex">
             <kbd>Ctrl</kbd>
             <kbd>K</kbd>
@@ -206,7 +217,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
         </div>
         <div className="seg mt-2 w-full">
           {([['all', tr('Tất cả', 'All'), null], ['starred', tr('Sao', 'Starred'), Star], ['archived', tr('Lưu trữ', 'Archive'), Archive]] as const).map(([k, l, Ic]) => (
-            <button key={k} aria-pressed={view === k} className="flex flex-1 items-center justify-center gap-1" onClick={() => { setView(k); setFolder(null); }}>
+            <button key={k} aria-pressed={view === k} className="flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap !px-1.5 text-xs" onClick={() => { setView(k); setFolder(null); }}>
               {Ic && <Ic size={12} strokeWidth={1.75} />} {l}
             </button>
           ))}
@@ -350,6 +361,10 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
                     <n.icon size={15} strokeWidth={1.5} /> {n.label}
                   </Link>
                 ))}
+                <Link href="/noel" role="menuitem" onClick={() => { setAcctOpen(false); onNavigate?.(); }} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-surface2 ${isOn('/noel') ? 'text-primary' : 'text-ink'}`}>
+                  <TreePine size={15} strokeWidth={1.5} /> <span className="flex-1">{tr('Sự kiện Noel', 'Christmas event')}</span>
+                  {noelOn && <span className="font-mono text-[10px] text-primary">{tr('đang bật', 'on')}</span>}
+                </Link>
                 <div className="my-1.5 border-t border-line" />
                 <button role="menuitem" onClick={doLogout} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-danger transition-colors hover:bg-surface2">
                   <LogOut size={15} strokeWidth={1.5} /> {tr('Đăng xuất', 'Sign out')}
@@ -383,7 +398,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
 }
 
 function mobileTitle(p: string, tr: (a: string, b: string) => string) {
-  const m: [string, string][] = [['/bots', tr('Chatbot con', 'Chatbots')], ['/library', tr('Thư viện', 'Library')], ['/projects', tr('Dự án', 'Projects')], ['/prompts', tr('Lời nhắc', 'Prompts')], ['/saved', tr('Đã lưu', 'Saved')], ['/appearance', tr('Giao diện', 'Appearance')], ['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
+  const m: [string, string][] = [['/bots', tr('Chatbot con', 'Chatbots')], ['/noel', tr('Sự kiện Noel', 'Christmas')], ['/skins', tr('Giao diện tổng thể', 'Theme')], ['/library', tr('Thư viện', 'Library')], ['/projects', tr('Dự án', 'Projects')], ['/prompts', tr('Lời nhắc', 'Prompts')], ['/saved', tr('Đã lưu', 'Saved')], ['/appearance', tr('Giao diện', 'Appearance')], ['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
   return m.find(([k]) => p.startsWith(k))?.[1] ?? 'Baochat';
 }
 
@@ -454,7 +469,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </AnimatePresence>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="hide-in-focus mobile-top flex h-12 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 lg:hidden">
+        <header className="mobile-top flex h-12 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 lg:hidden">
           <button className="icon-btn !h-10 !w-10 -ml-1" onClick={() => setOpen(true)} aria-label={tr('Mở menu', 'Open menu')}><Menu size={22} strokeWidth={1.75} /></button>
           <span className="font-display min-w-0 flex-1 truncate text-lg">{mobileTitle(pathname, tr)}</span>
           <button className="icon-btn !h-9 !w-9" onClick={() => window.dispatchEvent(new Event(VOICE_EVENT))} aria-label={tr('Trò chuyện bằng giọng nói', 'Voice chat')}><AudioLines size={19} strokeWidth={1.75} /></button>
@@ -467,6 +482,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Shortcuts />
       <QuickNote />
       <PrefsApplier />
+      <SkinApplier />
+      <NoelFx />
       <VoiceChat />
       <Interactions />
     </div>

@@ -1,6 +1,7 @@
 // Giao diện tổng thể: lưu cục bộ trên thiết bị (localStorage), không gọi máy chủ, không tốn token.
 export type Vars = { bg: string; surface: string; surface2: string; line: string; ink: string; muted: string; primary: string; accent: string; onPrimary: string };
 export type Skin = { id: string; name: string; desc: string; light: Vars; dark: Vars; serif?: boolean; mono?: boolean; radius?: number; until?: string };
+export type SkinOpts = { primary?: string; radius?: number; font?: 'default' | 'serif' | 'mono'; pattern?: 'none' | 'dots' | 'grid' };
 export type SkinPref = { id: string; custom?: { name: string; vars: Vars; hasImg: boolean; dim: number } };
 
 export const SKIN_EVENT = 'bc-skin-change';
@@ -68,30 +69,76 @@ export function setSkinPref(p: SkinPref, img?: string | null): boolean {
 
 const css = (x: Vars) => `--bg:${x.bg};--surface:${x.surface};--surface2:${x.surface2};--line:${x.line};--ink:${x.ink};--muted:${x.muted};--primary:${x.primary} !important;--accent:${x.accent} !important;--on-primary:${x.onPrimary} !important;`;
 
+
+export function hexToTriplet(hex: string): string | null {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return null;
+  return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)).join(' ');
+}
+export function tripletToHex(t: string): string {
+  return '#' + t.split(' ').map((x) => Number(x).toString(16).padStart(2, '0')).join('');
+}
+export function getSkinOpts(id: string): SkinOpts {
+  try {
+    const all = JSON.parse(localStorage.getItem('bc_skin_opts') || '{}') as Record<string, SkinOpts>;
+    return all[id] || {};
+  } catch { return {}; }
+}
+export function setSkinOpts(id: string, o: SkinOpts) {
+  try {
+    const all = JSON.parse(localStorage.getItem('bc_skin_opts') || '{}') as Record<string, SkinOpts>;
+    all[id] = o;
+    localStorage.setItem('bc_skin_opts', JSON.stringify(all));
+  } catch { /* bỏ qua */ }
+  window.dispatchEvent(new Event(SKIN_EVENT));
+}
+/** Màu thực tế của một giao diện sau khi áp tuỳ biến (dùng cho cả áp dụng lẫn xem trước). */
+export function resolveVars(base: Vars, o: SkinOpts): Vars {
+  const t = o.primary ? hexToTriplet(o.primary) : null;
+  if (!t) return base;
+  const rgbv = t.split(' ').map(Number) as RGB;
+  return { ...base, primary: t, onPrimary: lumOf(rgbv) > 0.6 ? '20 20 20' : '255 255 255' };
+}
+
 export function applySkin(): void {
   const el = document.documentElement;
   let st = document.getElementById('bc-skin-style') as HTMLStyleElement | null;
   const p = getSkinPref();
-  const clear = () => { st?.remove(); delete el.dataset.skin; delete el.dataset.skinImg; el.style.removeProperty('--skin-img'); el.style.removeProperty('--skin-dim'); };
+  const clear = () => { st?.remove(); delete el.dataset.skin; delete el.dataset.skinPat; delete el.dataset.skinImg; el.style.removeProperty('--skin-img'); el.style.removeProperty('--skin-dim'); };
+  const preset = SKINS.find((x) => x.id === p.id);
+  if (!preset && !(p.id === 'custom' && p.custom)) { clear(); return; }
+  const o = getSkinOpts(p.id);
   let out = '';
   let img = '';
   let dim = 0.75;
-  const preset = SKINS.find((s) => s.id === p.id);
+  let font: 'default' | 'serif' | 'mono' = 'default';
+  let rad: number | undefined;
   if (preset) {
-    out = `html[data-skin][data-theme='light']{${css(preset.light)}}html[data-skin][data-theme='dark']{${css(preset.dark)}}`;
-    if (preset.serif) out += `html[data-skin]{--font-sans:var(--font-serif),Georgia,serif}`;
-    if (preset.mono) out += `html[data-skin]{--font-sans:var(--font-mono),ui-monospace,monospace}`;
-    if (preset.radius !== undefined) out += `html[data-skin] .card,html[data-skin] .btn,html[data-skin] .input{border-radius:${preset.radius}px}`;
+    out = `html[data-skin][data-theme='light']{${css(resolveVars(preset.light, o))}}html[data-skin][data-theme='dark']{${css(resolveVars(preset.dark, o))}}`;
+    font = preset.serif ? 'serif' : preset.mono ? 'mono' : 'default';
+    rad = preset.radius;
   } else if (p.custom) {
-    out = `html[data-skin][data-theme]{${css(p.custom.vars)}}`;
+    out = `html[data-skin][data-theme]{${css(resolveVars(p.custom.vars, o))}}`;
     if (p.custom.hasImg) { img = getSkinImg(); dim = p.custom.dim; }
-  } else { clear(); return; }
+  }
+  if (o.font && o.font !== 'default') font = o.font;
+  if (o.radius !== undefined) rad = o.radius;
+  if (font === 'serif') out += `html[data-skin]{--font-sans:var(--font-serif),Georgia,serif}`;
+  if (font === 'mono') out += `html[data-skin]{--font-sans:var(--font-mono),ui-monospace,monospace}`;
+  if (rad !== undefined) out += `html[data-skin] .card,html[data-skin] .btn,html[data-skin] .input{border-radius:${rad}px}`;
   if (!st) { st = document.createElement('style'); st.id = 'bc-skin-style'; document.head.appendChild(st); }
   st.textContent = out;
   el.dataset.skin = p.id;
+  if (o.pattern === 'dots' || o.pattern === 'grid') el.dataset.skinPat = o.pattern; else delete el.dataset.skinPat;
   if (img) { el.dataset.skinImg = '1'; el.style.setProperty('--skin-img', `url("${img}")`); el.style.setProperty('--skin-dim', String(dim)); }
   else { delete el.dataset.skinImg; el.style.removeProperty('--skin-img'); el.style.removeProperty('--skin-dim'); }
 }
+
+export function hexToRgb(h: string): RGB | null {
+  const m = /^#?([0-9a-f]{6})$/i.exec(h.trim());
+  return m ? ([0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) as RGB) : null;
+}
+export const rgbToHex = (t: string) => '#' + t.split(' ').map((x) => Number(x).toString(16).padStart(2, '0')).join('');
 
 // ---------- Tách bảng màu từ ảnh / HTML ----------
 type RGB = [number, number, number];

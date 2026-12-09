@@ -8,6 +8,7 @@ import { Avatar, ErrorNote, Field, OkNote, Page, Section, Spinner } from '@/comp
 import { useApp, type Mode } from '@/components/Providers';
 import { api } from '@/lib/client/api';
 import SettingsExtras from '@/components/SettingsExtras';
+import SkinGallery from '@/components/skins/SkinGallery';
 
 const ACCENTS = ['#C2562E', '#B8860B', '#5B7F3A', '#2F7F79', '#3B6EA5', '#6D5A9C', '#B5476B', '#57534E'];
 const MODES: { id: Mode; vi: string; en: string }[] = [
@@ -344,6 +345,8 @@ export default function SettingsPage() {
           </Field>
         </div>
       </Section>
+
+      <SkinGallery />
 
       <Section title={u.hasPassword ? tr('Đổi mật khẩu', 'Change password') : tr('Đặt mật khẩu', 'Set a password')} hint={u.hasPassword ? undefined : tr('Tài khoản của bạn đăng nhập bằng Google. Đặt mật khẩu để có thể đăng nhập thêm bằng email.', 'Your account uses Google sign-in. Set a password to also sign in with email.')}>
         <div className="grid max-w-md gap-4">

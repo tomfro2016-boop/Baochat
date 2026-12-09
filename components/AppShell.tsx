@@ -144,7 +144,6 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
   const account = [
     { href: '/saved', icon: Bookmark, label: tr('Tin nhắn đã lưu', 'Saved messages') },
     { href: '/prompts', icon: Bookmark, label: tr('Lời nhắc đã lưu', 'Saved prompts') },
-    { href: '/skins', icon: Palette, label: tr('Giao diện tổng thể', 'Whole-app theme') },
     { href: '/appearance', icon: Palette, label: tr('Giao diện & dữ liệu', 'Appearance & data') },
     { href: '/personalize', icon: SlidersHorizontal, label: tr('Cá nhân hóa', 'Personalize') },
     { href: '/settings', icon: Settings, label: tr('Hồ sơ & cài đặt', 'Profile & settings') },
@@ -398,7 +397,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
 }
 
 function mobileTitle(p: string, tr: (a: string, b: string) => string) {
-  const m: [string, string][] = [['/bots', tr('Chatbot con', 'Chatbots')], ['/noel', tr('Sự kiện Noel', 'Christmas')], ['/skins', tr('Giao diện tổng thể', 'Theme')], ['/library', tr('Thư viện', 'Library')], ['/projects', tr('Dự án', 'Projects')], ['/prompts', tr('Lời nhắc', 'Prompts')], ['/saved', tr('Đã lưu', 'Saved')], ['/appearance', tr('Giao diện', 'Appearance')], ['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
+  const m: [string, string][] = [['/bots', tr('Chatbot con', 'Chatbots')], ['/noel', tr('Sự kiện Noel', 'Christmas')], ['/library', tr('Thư viện', 'Library')], ['/projects', tr('Dự án', 'Projects')], ['/prompts', tr('Lời nhắc', 'Prompts')], ['/saved', tr('Đã lưu', 'Saved')], ['/appearance', tr('Giao diện', 'Appearance')], ['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
   return m.find(([k]) => p.startsWith(k))?.[1] ?? 'Baochat';
 }
 

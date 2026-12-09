@@ -342,22 +342,20 @@ html.noel:root[data-theme='dark'] {
   --bg: 17 26 21; --surface: 23 35 28; --surface2: 33 48 39; --line: 52 72 60;
   --primary: 229 83 83 !important; --accent: 102 187 106 !important; --on-primary: 255 255 255 !important;
 }
-.noel-garland {
-  position: fixed; left: 0; right: 0; top: 0; height: 14px; z-index: 60; pointer-events: none;
-  background-image:
-    radial-gradient(circle at 10px 7px, #e53935 0 4px, transparent 5px),
-    radial-gradient(circle at 58px 7px, #fbc02d 0 4px, transparent 5px);
-  background-size: 96px 14px; background-repeat: repeat-x;
-  animation: noel-tw 1.4s ease-in-out infinite alternate;
+.noel-bulb { animation: noel-tw 1.6s ease-in-out infinite alternate; }
+@keyframes noel-tw { from { opacity: 0.45; } to { opacity: 1; } }
+.noel-swing { transform-origin: 50% 0; animation: noel-sway 3.2s ease-in-out infinite alternate; }
+@keyframes noel-sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+.noel-ribbon {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 5px; z-index: 60; pointer-events: none;
+  background: repeating-linear-gradient(135deg, #e53935 0 10px, #ffffff 10px 20px, #43a047 20px 30px, #ffffff 30px 40px);
 }
-.noel-garland-b {
-  background-image:
-    radial-gradient(circle at 34px 7px, #43a047 0 4px, transparent 5px),
-    radial-gradient(circle at 82px 7px, #1e88e5 0 4px, transparent 5px);
-  animation-delay: -0.7s;
-}
-@keyframes noel-tw { from { opacity: 0.3; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .noel-garland { animation: none; } }
+/* Thêm sắc Noel cho giao diện */
+html.noel .card { box-shadow: inset 0 2px 0 rgb(var(--primary) / 0.5); }
+html.noel .btn-primary { background-image: linear-gradient(135deg, rgb(var(--primary)), rgb(var(--primary) / 0.8)); }
+html.noel .font-display { color: rgb(var(--primary)); }
+html.noel body { background-image: radial-gradient(rgb(var(--ink) / 0.05) 1px, transparent 1.6px); background-size: 26px 26px; }
+@media (prefers-reduced-motion: reduce) { .noel-bulb, .noel-swing { animation: none; } }
 
 /* Giao diện tổng thể: nền ảnh người dùng tải lên (chỉ khi bật) */
 html[data-skin-img] body {
@@ -366,3 +364,7 @@ html[data-skin-img] body {
 }
 html[data-skin-img] .bg-bg { background-color: rgb(var(--bg) / 0.55) !important; }
 html[data-skin-img] .bg-surface { background-color: rgb(var(--surface) / 0.8) !important; backdrop-filter: blur(6px); }
+
+/* Hoa văn nền (tuỳ chọn trong Giao diện tổng thể) */
+html[data-skin-pat='dots']:not([data-skin-img]) body { background-image: radial-gradient(rgb(var(--ink) / 0.07) 1px, transparent 1.5px); background-size: 20px 20px; }
+html[data-skin-pat='grid']:not([data-skin-img]) body { background-image: linear-gradient(rgb(var(--ink) / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--ink) / 0.05) 1px, transparent 1px); background-size: 28px 28px; }

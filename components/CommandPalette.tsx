@@ -66,7 +66,7 @@ export default function CommandPalette() {
       { id: 'a-theme', label: tr('Đổi giao diện sáng/tối', 'Toggle light/dark'), hint: tr('hành động', 'action'), icon: Moon, href: '', run: () => setTheme(theme === 'dark' ? 'light' : 'dark') },
       { id: 'a-voice', label: tr('Trò chuyện giọng nói', 'Voice chat'), hint: tr('hành động', 'action'), icon: AudioLines, href: '', run: () => window.dispatchEvent(new Event(VOICE_EVENT)) },
       { id: 'a-note', label: tr('Ghi nhanh', 'Quick note'), hint: tr('hành động', 'action'), icon: NotebookPen, href: '', run: () => window.dispatchEvent(new Event('bc-quicknote-open')) },
-      { id: 'skins', label: tr('Giao diện tổng thể', 'Whole-app theme'), icon: Palette, href: '/skins' },
+      { id: 'skins', label: tr('Giao diện tổng thể (trong Cài đặt)', 'Whole-app theme (in Settings)'), icon: Palette, href: '/settings' },
       { id: 'noel', label: tr('Sự kiện Noel', 'Christmas event'), icon: TreePine, href: '/noel' },
       { id: 'a-priv', label: tr('Bật/tắt chế độ riêng tư', 'Toggle privacy mode'), hint: tr('hành động', 'action'), icon: EyeOff, href: '', run: () => setUi({ privacy: !getUi().privacy }) },
       { id: 'saved', label: tr('Tin nhắn đã lưu', 'Saved messages'), icon: Bookmark, href: '/saved' },

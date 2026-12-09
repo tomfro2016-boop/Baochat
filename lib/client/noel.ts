@@ -39,3 +39,27 @@ export function saveBest(game: string, v: number, lowerIsBetter = false): boolea
     return better;
   } catch { return false; }
 }
+
+// Tuỳ biến riêng của giao diện Noel (lưu trên thiết bị)
+export type NoelOpts = { snow: boolean; lights: boolean; ornaments: boolean; ribbon: boolean; density: 1 | 2 | 3 };
+export const DEFAULT_NOEL_OPTS: NoelOpts = { snow: true, lights: true, ornaments: true, ribbon: true, density: 2 };
+export function getNoelOpts(): NoelOpts {
+  try {
+    const o = JSON.parse(localStorage.getItem('bc_noel_opts') || '{}') as Partial<NoelOpts>;
+    return {
+      snow: o.snow !== false, lights: o.lights !== false, ornaments: o.ornaments !== false, ribbon: o.ribbon !== false,
+      density: o.density === 1 || o.density === 3 ? o.density : 2,
+    };
+  } catch { return { ...DEFAULT_NOEL_OPTS }; }
+}
+export function setNoelOpts(patch: Partial<NoelOpts>) {
+  const next = { ...getNoelOpts(), ...patch };
+  try { localStorage.setItem('bc_noel_opts', JSON.stringify(next)); } catch { /* bỏ qua */ }
+  window.dispatchEvent(new Event(NOEL_EVENT));
+  return next;
+}
+// Bảng màu Noel (khớp với CSS html.noel) dùng cho ảnh xem trước
+export const NOEL_VARS = {
+  light: { bg: '252 245 243', surface: '255 252 250', surface2: '249 231 227', line: '236 210 204', ink: '52 28 28', muted: '130 96 96', primary: '198 40 40', accent: '46 125 50', onPrimary: '255 255 255' },
+  dark: { bg: '17 26 21', surface: '23 35 28', surface2: '33 48 39', line: '52 72 60', ink: '244 238 232', muted: '160 182 170', primary: '229 83 83', accent: '102 187 106', onPrimary: '255 255 255' },
+};

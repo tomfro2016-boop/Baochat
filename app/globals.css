@@ -368,3 +368,43 @@ html[data-skin-img] .bg-surface { background-color: rgb(var(--surface) / 0.8) !i
 /* Hoa văn nền (tuỳ chọn trong Giao diện tổng thể) */
 html[data-skin-pat='dots']:not([data-skin-img]) body { background-image: radial-gradient(rgb(var(--ink) / 0.07) 1px, transparent 1.5px); background-size: 20px 20px; }
 html[data-skin-pat='grid']:not([data-skin-img]) body { background-image: linear-gradient(rgb(var(--ink) / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--ink) / 0.05) 1px, transparent 1px); background-size: 28px 28px; }
+
+/* ===== Hiệu ứng riêng của từng giao diện tổng thể (chỉ động transform/opacity) ===== */
+.fx-mist-pink, .fx-rays, .fx-waves, .fx-fog, .fx-scan, .fx-vignette, .fx-grain, .fx-clouds, .fx-sun { position: fixed; pointer-events: none; z-index: 53; }
+@keyframes fx-breathe { from { opacity: 0.45; } to { opacity: 1; } }
+/* Hoa anh đào: sương hồng */
+.fx-mist-pink { inset: 0; background: radial-gradient(ellipse 60% 45% at 12% 0%, rgb(var(--primary) / 0.2), transparent 70%), radial-gradient(ellipse 50% 40% at 95% 100%, rgb(var(--primary) / 0.14), transparent 70%); animation: fx-breathe 8s ease-in-out infinite alternate; }
+/* Đại dương: tia nắng + sóng */
+.fx-rays { left: 0; right: 0; top: 0; height: 65vh; overflow: hidden; }
+.fx-rays i { position: absolute; top: -10%; width: 14vw; max-width: 160px; height: 130%; background: linear-gradient(to bottom, rgb(var(--primary) / 0.2), transparent 85%); transform: rotate(18deg); transform-origin: top; animation: fx-breathe 7s ease-in-out infinite alternate; }
+.fx-rays i:nth-child(1) { left: 18%; } .fx-rays i:nth-child(2) { left: 46%; animation-delay: -2.5s; } .fx-rays i:nth-child(3) { left: 74%; animation-delay: -4.5s; }
+.fx-waves { left: 0; right: 0; bottom: 0; height: 44px; overflow: hidden; }
+.fx-wave-track { position: absolute; left: 0; bottom: 0; width: 200%; height: 100%; display: flex; opacity: 0.28; animation: fx-wave 16s linear infinite; }
+.fx-wave-track svg { width: 50%; height: 100%; flex: none; }
+.fx-wave-b { opacity: 0.18; height: 82%; animation-duration: 24s; animation-direction: reverse; }
+@keyframes fx-wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+/* Rừng sâu: sương mù trôi */
+.fx-fog { inset: 0; overflow: hidden; }
+.fx-fog i { position: absolute; left: -20%; width: 140%; height: 38%; background: radial-gradient(ellipse at center, rgb(var(--accent) / 0.13), transparent 70%); animation: fx-fog 34s ease-in-out infinite alternate; }
+.fx-fog i:nth-child(1) { top: 8%; } .fx-fog i:nth-child(2) { top: 52%; animation-duration: 46s; animation-direction: alternate-reverse; }
+@keyframes fx-fog { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
+/* Terminal: đường quét + con trỏ */
+.fx-scan { inset: 0; overflow: hidden; background: repeating-linear-gradient(to bottom, rgb(var(--ink) / 0.045) 0 1px, transparent 1px 3px); }
+.fx-scan i { position: absolute; left: 0; right: 0; top: 0; height: 120px; background: linear-gradient(to bottom, transparent, rgb(var(--primary) / 0.1), transparent); animation: fx-scan 7s linear infinite; }
+@keyframes fx-scan { from { transform: translateY(-120px); } to { transform: translateY(100vh); } }
+.fx-cursor { position: fixed; right: 16px; bottom: 14px; width: 9px; height: 17px; z-index: 56; pointer-events: none; animation: fx-blink 1s steps(1) infinite; }
+@keyframes fx-blink { 50% { opacity: 0; } }
+/* Giấy cổ: viền tối + vân giấy */
+.fx-vignette { inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgb(70 45 20 / 0.22) 100%); }
+.fx-grain { inset: 0; opacity: 0.16; mix-blend-mode: multiply; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+/* Hoàng hôn: mây trôi + mặt trời */
+.fx-clouds { left: 0; right: 0; top: 0; height: 38vh; overflow: hidden; }
+.fx-clouds i { position: absolute; left: 0; width: 360px; height: 78px; border-radius: 999px; background: rgb(var(--primary) / 0.12); filter: blur(22px); animation: fx-cloud 80s linear infinite; }
+.fx-clouds i:nth-child(1) { top: 6%; } .fx-clouds i:nth-child(2) { top: 34%; width: 280px; animation-duration: 110s; animation-delay: -40s; background: rgb(var(--accent) / 0.12); } .fx-clouds i:nth-child(3) { top: 62%; animation-duration: 95s; animation-delay: -70s; }
+@keyframes fx-cloud { from { transform: translateX(-30vw); } to { transform: translateX(110vw); } }
+.fx-sun { left: 0; right: 0; margin: 0 auto; bottom: -28vh; width: min(900px, 100vw); height: 56vh; background: radial-gradient(circle at 50% 100%, rgb(var(--primary) / 0.34), rgb(var(--accent) / 0.12) 42%, transparent 70%); animation: fx-breathe 7s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .fx-mist-pink, .fx-rays i, .fx-wave-track, .fx-fog i, .fx-scan i, .fx-cursor, .fx-clouds i, .fx-sun { animation: none; } }
+
+/* Thẻ kính mờ (tuỳ chọn) */
+html[data-skin-glass] .card, html[data-skin-glass] .bg-surface { background-color: rgb(var(--surface) / 0.62) !important; backdrop-filter: blur(12px) saturate(1.2); }
+html[data-skin-glass]:not([data-skin-img]) body { background-image: radial-gradient(60% 50% at 10% 0%, rgb(var(--primary) / 0.2), transparent), radial-gradient(50% 50% at 90% 100%, rgb(var(--accent) / 0.18), transparent); background-attachment: fixed; }

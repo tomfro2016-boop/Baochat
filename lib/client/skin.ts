@@ -1,7 +1,7 @@
 // Giao diện tổng thể: lưu cục bộ trên thiết bị (localStorage), không gọi máy chủ, không tốn token.
 export type Vars = { bg: string; surface: string; surface2: string; line: string; ink: string; muted: string; primary: string; accent: string; onPrimary: string };
-export type Skin = { id: string; name: string; desc: string; light: Vars; dark: Vars; serif?: boolean; mono?: boolean; radius?: number; until?: string };
-export type SkinOpts = { primary?: string; radius?: number; font?: 'default' | 'serif' | 'mono'; pattern?: 'none' | 'dots' | 'grid' };
+export type Skin = { id: string; name: string; desc: string; light: Vars; dark: Vars; serif?: boolean; mono?: boolean; radius?: number; until?: string; layers: { id: string; label: string }[]; tints: { id: string; label: string; color: string }[] };
+export type SkinOpts = { primary?: string; radius?: number; font?: 'default' | 'serif' | 'mono'; pattern?: 'none' | 'dots' | 'grid'; layers?: Record<string, boolean>; tint?: string; density?: 1 | 2 | 3; speed?: 1 | 2 | 3; glass?: boolean; shadow?: 'flat' | 'soft' | 'deep' };
 export type SkinPref = { id: string; custom?: { name: string; vars: Vars; hasImg: boolean; dim: number } };
 
 export const SKIN_EVENT = 'bc-skin-change';
@@ -14,31 +14,43 @@ const v = (bg: string, surface: string, surface2: string, line: string, ink: str
 export const SKINS: Skin[] = [
   {
     id: 'sakura', name: 'Hoa anh đào', desc: 'Hồng phấn dịu, bo tròn mềm mại.', radius: 18,
+    layers: [{ id: 'petals', label: 'Cánh hoa rơi' }, { id: 'mist', label: 'Sương hồng' }],
+    tints: [{ id: 'pink', label: 'Hồng', color: '#f4a6c0' }, { id: 'white', label: 'Trắng', color: '#fff0f5' }, { id: 'red', label: 'Đỏ', color: '#e0607e' }],
     light: v('253 246 248', '255 251 252', '250 232 238', '240 212 222', '60 36 46', '140 106 118', '214 80 120', '120 170 140'),
     dark: v('28 20 24', '37 27 32', '49 36 43', '72 54 63', '248 236 241', '186 156 168', '236 110 148', '130 190 160'),
   },
   {
     id: 'ocean', name: 'Đại dương', desc: 'Xanh biển mát mắt, nhiều khoảng thở.',
+    layers: [{ id: 'bubbles', label: 'Bọt nước nổi lên' }, { id: 'waves', label: 'Sóng ở đáy' }, { id: 'rays', label: 'Tia nắng xuyên nước' }],
+    tints: [{ id: 'aqua', label: 'Xanh ngọc', color: '#7fd6f0' }, { id: 'white', label: 'Trắng', color: '#ffffff' }, { id: 'teal', label: 'Lục bảo', color: '#4ad2b8' }],
     light: v('242 248 251', '250 253 254', '226 238 245', '200 220 232', '22 44 60', '90 120 138', '14 120 180', '0 160 150'),
     dark: v('12 22 32', '17 31 44', '24 42 58', '40 64 84', '230 242 250', '140 170 188', '56 160 220', '45 200 180'),
   },
   {
     id: 'forest', name: 'Rừng sâu', desc: 'Xanh lá trầm, ấm áp như ngồi giữa rừng.', serif: true,
+    layers: [{ id: 'fireflies', label: 'Đom đóm' }, { id: 'leaves', label: 'Lá rơi' }, { id: 'fog', label: 'Sương mù' }],
+    tints: [{ id: 'yellow', label: 'Vàng', color: '#f5e56b' }, { id: 'green', label: 'Xanh lá', color: '#9be86a' }, { id: 'blue', label: 'Xanh lam', color: '#8fd0ff' }],
     light: v('244 247 240', '251 253 248', '230 238 224', '208 220 200', '34 48 32', '104 124 100', '56 122 66', '176 130 50'),
     dark: v('16 24 17', '22 33 23', '30 45 32', '50 70 52', '234 244 230', '150 172 148', '96 178 108', '214 170 80'),
   },
   {
     id: 'terminal', name: 'Terminal', desc: 'Chữ đơn cách, xanh lá trên nền đen, góc vuông.', mono: true, radius: 2,
+    layers: [{ id: 'rain', label: 'Mưa mã' }, { id: 'scan', label: 'Đường quét màn hình' }, { id: 'cursor', label: 'Con trỏ nhấp nháy' }],
+    tints: [{ id: 'green', label: 'Xanh lá', color: '#33ff66' }, { id: 'amber', label: 'Hổ phách', color: '#ffb000' }, { id: 'cyan', label: 'Xanh lơ', color: '#40e0ff' }],
     light: v('240 244 240', '248 251 248', '226 234 226', '190 206 190', '20 40 24', '80 110 84', '22 130 60', '90 90 90'),
     dark: v('8 12 9', '12 18 13', '18 28 19', '34 56 36', '170 240 180', '100 160 108', '60 220 100', '160 200 160', '5 15 8'),
   },
   {
     id: 'paper', name: 'Giấy cổ', desc: 'Màu giấy ngả vàng, mực nâu, chữ có chân.', serif: true,
+    layers: [{ id: 'dust', label: 'Bụi giấy bay' }, { id: 'vignette', label: 'Viền tối cổ điển' }, { id: 'grain', label: 'Vân giấy' }],
+    tints: [{ id: 'sepia', label: 'Nâu đất', color: '#a0703c' }, { id: 'gold', label: 'Vàng đồng', color: '#c9a227' }, { id: 'grey', label: 'Xám tro', color: '#8a8a8a' }],
     light: v('245 238 222', '251 246 234', '234 224 200', '214 200 170', '60 44 28', '128 108 84', '150 70 30', '90 110 60'),
     dark: v('30 25 18', '40 33 24', '52 44 32', '76 64 46', '240 230 208', '176 160 132', '210 120 60', '150 170 100'),
   },
   {
     id: 'sunset', name: 'Hoàng hôn', desc: 'Cam tím ấm áp, năng động.',
+    layers: [{ id: 'stars', label: 'Sao lấp lánh & sao băng' }, { id: 'clouds', label: 'Mây trôi' }, { id: 'glow', label: 'Mặt trời toả sáng' }],
+    tints: [{ id: 'gold', label: 'Vàng', color: '#ffd27a' }, { id: 'pink', label: 'Hồng', color: '#ff9ec4' }, { id: 'white', label: 'Trắng', color: '#ffffff' }],
     light: v('252 246 241', '255 251 248', '249 232 222', '238 210 196', '56 32 38', '138 104 104', '224 90 50', '150 70 160'),
     dark: v('26 17 24', '36 24 33', '49 33 45', '72 50 66', '250 236 232', '190 158 160', '244 120 70', '190 110 210'),
   },
@@ -104,7 +116,7 @@ export function applySkin(): void {
   const el = document.documentElement;
   let st = document.getElementById('bc-skin-style') as HTMLStyleElement | null;
   const p = getSkinPref();
-  const clear = () => { st?.remove(); delete el.dataset.skin; delete el.dataset.skinPat; delete el.dataset.skinImg; el.style.removeProperty('--skin-img'); el.style.removeProperty('--skin-dim'); };
+  const clear = () => { st?.remove(); delete el.dataset.skin; delete el.dataset.skinPat; delete el.dataset.skinGlass; delete el.dataset.skinImg; el.style.removeProperty('--skin-img'); el.style.removeProperty('--skin-dim'); };
   const preset = SKINS.find((x) => x.id === p.id);
   if (!preset && !(p.id === 'custom' && p.custom)) { clear(); return; }
   const o = getSkinOpts(p.id);
@@ -122,6 +134,9 @@ export function applySkin(): void {
     if (p.custom.hasImg) { img = getSkinImg(); dim = p.custom.dim; }
   }
   if (o.font && o.font !== 'default') font = o.font;
+  if (o.shadow === 'flat') out += `html[data-skin] .card{box-shadow:none}`;
+  if (o.shadow === 'soft') out += `html[data-skin] .card{box-shadow:0 4px 18px rgb(var(--ink)/.08)}`;
+  if (o.shadow === 'deep') out += `html[data-skin] .card{box-shadow:0 12px 36px rgb(var(--ink)/.2)}`;
   if (o.radius !== undefined) rad = o.radius;
   if (font === 'serif') out += `html[data-skin]{--font-sans:var(--font-serif),Georgia,serif}`;
   if (font === 'mono') out += `html[data-skin]{--font-sans:var(--font-mono),ui-monospace,monospace}`;
@@ -129,6 +144,7 @@ export function applySkin(): void {
   if (!st) { st = document.createElement('style'); st.id = 'bc-skin-style'; document.head.appendChild(st); }
   st.textContent = out;
   el.dataset.skin = p.id;
+  if (o.glass) el.dataset.skinGlass = '1'; else delete el.dataset.skinGlass;
   if (o.pattern === 'dots' || o.pattern === 'grid') el.dataset.skinPat = o.pattern; else delete el.dataset.skinPat;
   if (img) { el.dataset.skinImg = '1'; el.style.setProperty('--skin-img', `url("${img}")`); el.style.setProperty('--skin-dim', String(dim)); }
   else { delete el.dataset.skinImg; el.style.removeProperty('--skin-img'); el.style.removeProperty('--skin-dim'); }

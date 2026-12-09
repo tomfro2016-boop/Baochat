@@ -18,6 +18,7 @@ import QuickNote from './QuickNote';
 import PrefsApplier from './PrefsApplier';
 import SkinApplier from './SkinApplier';
 import NoelFx from './NoelFx';
+import SkinFx from './SkinFx';
 import { readStreak } from '@/lib/client/uiprefs';
 import { noelState, getNoelPref, NOEL_EVENT } from '@/lib/client/noel';
 import VoiceChat, { VOICE_EVENT } from './VoiceChat';
@@ -133,7 +134,6 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
     { href: '/studio', icon: Wand2, label: 'Studio' },
     { href: '/life', icon: BookOpen, label: tr('Sổ tay', 'Notebook') },
     { href: '/rooms', icon: Users, label: tr('Phòng AI', 'AI rooms') },
-    { href: '/noel', icon: TreePine, label: tr('Sự kiện Noel', 'Christmas event') },
   ];
   const tools = [
     { href: '/tools', icon: PenLine, label: tr('Công cụ viết', 'Writing tools') },
@@ -483,6 +483,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <PrefsApplier />
       <SkinApplier />
       <NoelFx />
+      <SkinFx />
       <VoiceChat />
       <Interactions />
     </div>

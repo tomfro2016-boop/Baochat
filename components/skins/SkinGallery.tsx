@@ -90,7 +90,7 @@ export default function SkinGallery() {
   const cards: { id: string; name: string; badge?: string; el: React.ReactNode }[] = [
     { id: 'default', name: tr('Mặc định', 'Default'), el: <SkinPreview vars={DEFAULT_VARS[dk]} /> },
     { id: 'noel', name: 'Noel', badge: tr('Sự kiện', 'Event'), el: <SkinPreview vars={NOEL_VARS[dk]} noel /> },
-    ...SKINS.map((s) => ({ id: s.id, name: s.name, el: <SkinPreview vars={resolveVars(s[dk], getSkinOpts(s.id))} radius={s.radius} mono={s.mono} serif={s.serif} /> })),
+    ...SKINS.map((s) => { const so = getSkinOpts(s.id); return { id: s.id, name: s.name, el: <SkinPreview vars={resolveVars(s[dk], so)} radius={so.radius ?? s.radius} mono={(so.font || (s.mono ? 'mono' : 'default')) === 'mono'} serif={(so.font || (s.serif ? 'serif' : 'default')) === 'serif'} deco={{ id: s.id, color: (s.tints.find((t) => t.id === so.tint) || s.tints[0]).color }} /> }; }),
     { id: 'custom', name: tr('Của bạn', 'Yours'), el: customVars ? <SkinPreview vars={customVars} img={pref.custom?.hasImg ? getSkinImg() : ''} dim={pref.custom?.dim} /> : <div className="grid aspect-[16/10] w-full place-items-center rounded-xl border border-dashed border-line text-muted"><Upload size={20} /></div> },
   ];
   const usingId = noelOn ? 'noel' : pref.id;
@@ -98,6 +98,32 @@ export default function SkinGallery() {
   // Tuỳ biến chung cho giao diện phát hành & của bạn
   const renderOptions = (base: Vars) => (
     <div className="space-y-4">
+      {preset && (
+        <div className="space-y-3 rounded-xl border border-line p-3">
+          <p className="mono-label">{tr('hiệu ứng động của giao diện này', 'animated effects of this theme')}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {preset.layers.map((l) => <Row key={l.id} on={opts.layers?.[l.id] !== false} onChange={(v) => editOpts({ layers: { ...opts.layers, [l.id]: v } })} label={l.label} />)}
+          </div>
+          <div>
+            <p className="mono-label mb-2">{tr('màu hiệu ứng', 'effect colour')}</p>
+            <div className="flex flex-wrap gap-2">
+              {preset.tints.map((t) => (
+                <button key={t.id} type="button" aria-pressed={(opts.tint || preset.tints[0].id) === t.id} onClick={() => editOpts({ tint: t.id })} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${(opts.tint || preset.tints[0].id) === t.id ? 'border-primary bg-primary/10' : 'border-line text-muted'}`}>
+                  <span className="h-3 w-3 rounded-full border border-line" style={{ background: t.color }} />{t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-x-8 gap-y-3">
+            <div><p className="mono-label mb-2">{tr('mật độ', 'density')}</p><Seg value={opts.density || 2} onChange={(v) => editOpts({ density: v })} items={[[1, tr('Thưa', 'Light')], [2, tr('Vừa', 'Medium')], [3, tr('Dày', 'Heavy')]]} /></div>
+            <div><p className="mono-label mb-2">{tr('tốc độ', 'speed')}</p><Seg value={opts.speed || 2} onChange={(v) => editOpts({ speed: v })} items={[[1, tr('Chậm', 'Slow')], [2, tr('Vừa', 'Medium')], [3, tr('Nhanh', 'Fast')]]} /></div>
+          </div>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-x-8 gap-y-3">
+        <div><p className="mono-label mb-2">{tr('đổ bóng thẻ', 'card shadow')}</p><Seg value={opts.shadow || 'default'} onChange={(v) => editOpts({ shadow: v === 'default' ? undefined : v })} items={[['default', tr('Gốc', 'Default')], ['flat', tr('Phẳng', 'Flat')], ['soft', tr('Mềm', 'Soft')], ['deep', tr('Sâu', 'Deep')]]} /></div>
+        <div className="min-w-[14rem] flex-1"><Row on={!!opts.glass} onChange={(v) => editOpts({ glass: v })} label={tr('Thẻ kính mờ', 'Frosted glass cards')} hint={tr('Thẻ trong suốt, nền chuyển sắc.', 'Translucent cards, tinted backdrop.')} /></div>
+      </div>
       <div>
         <p className="mono-label mb-2">{tr('màu nhấn', 'accent')}</p>
         <div className="flex flex-wrap items-center gap-2">
@@ -173,7 +199,7 @@ export default function SkinGallery() {
         {preset && (
           <div className="grid gap-5 md:grid-cols-[minmax(0,18rem)_1fr]">
             <div className="space-y-3">
-              <SkinPreview vars={resolveVars(preset[dk], opts)} radius={opts.radius ?? preset.radius} mono={(opts.font || (preset.mono ? 'mono' : 'default')) === 'mono'} serif={(opts.font || (preset.serif ? 'serif' : 'default')) === 'serif'} />
+              <SkinPreview deco={{ id: preset.id, color: (preset.tints.find((t) => t.id === opts.tint) || preset.tints[0]).color }} vars={resolveVars(preset[dk], opts)} radius={opts.radius ?? preset.radius} mono={(opts.font || (preset.mono ? 'mono' : 'default')) === 'mono'} serif={(opts.font || (preset.serif ? 'serif' : 'default')) === 'serif'} />
               <p className="text-sm text-muted">{preset.desc}</p>
               {useBtn()}
               {noelOn && <p className="text-xs text-muted">{tr('Giao diện Noel đang bật nên màu Noel được ưu tiên.', 'The Christmas theme is on and takes priority.')}</p>}

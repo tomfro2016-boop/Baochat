@@ -150,6 +150,9 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
   ];
   const isOn = (h: string) => pathname === h || pathname.startsWith(h + '/');
   const [acctOpen, setAcctOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => { try { setNavOpen(localStorage.getItem('bc_navopen') === '1'); } catch { /* bỏ qua */ } }, []);
+  const toggleNav = () => setNavOpen((v) => { const n = !v; try { localStorage.setItem('bc_navopen', n ? '1' : '0'); } catch { /* bỏ qua */ } return n; });
   const [streakN, setStreakN] = useState(0);
   const [noelOn, setNoelOn] = useState(false);
   useEffect(() => {
@@ -316,17 +319,34 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
         )}
       </div>
 
-      {variant === 'full' && <nav className="max-h-[38vh] shrink-0 overflow-y-auto border-t border-line px-2 py-1.5 [&_a]:!py-1.5 [&>button]:!py-1.5">
-        <button onClick={() => { onNavigate?.(); window.dispatchEvent(new Event(VOICE_EVENT)); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors duration-150 hover:bg-surface hover:text-ink">
-          <AudioLines size={16} strokeWidth={1.5} /> {tr('Trò chuyện giọng nói', 'Voice chat')}
-        </button>
-        {main.map((n) => (
-          <NavLink key={n.href} n={n} active={isOn(n.href)} gid={gid} onNavigate={onNavigate} />
-        ))}
-        <button onClick={() => { onNavigate?.(); window.dispatchEvent(new Event('bc-quicknote-open')); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors duration-150 hover:bg-surface hover:text-ink lg:hidden">
-          <NotebookPen size={16} strokeWidth={1.5} /> {tr('Ghi nhanh', 'Quick note')}
-        </button>
-      </nav>}
+      {variant === 'full' && (
+        <nav className="shrink-0 border-t border-line px-2 py-1.5">
+          <div className="flex items-center gap-1">
+            <div className={`flex min-w-0 flex-1 items-center gap-0.5 ${navOpen ? 'hidden' : ''}`}>
+              {[{ href: '', icon: AudioLines, label: tr('Trò chuyện giọng nói', 'Voice chat') }, ...main].map((n) => n.href ? (
+                <Link key={n.href} href={n.href} onClick={onNavigate} title={n.label} aria-label={n.label} className={`icon-btn !h-8 !w-8 shrink-0 ${isOn(n.href) ? '!bg-surface2 !text-primary' : ''}`}><n.icon size={16} strokeWidth={1.6} /></Link>
+              ) : (
+                <button key="voice" title={n.label} aria-label={n.label} onClick={() => { onNavigate?.(); window.dispatchEvent(new Event(VOICE_EVENT)); }} className="icon-btn !h-8 !w-8 shrink-0"><n.icon size={16} strokeWidth={1.6} /></button>
+              ))}
+            </div>
+            {navOpen && <span className="mono-label min-w-0 flex-1 px-2">{tr('công cụ', 'tools')}</span>}
+            <button onClick={toggleNav} aria-expanded={navOpen} title={navOpen ? tr('Thu gọn', 'Collapse') : tr('Mở rộng', 'Expand')} aria-label={navOpen ? tr('Thu gọn công cụ', 'Collapse tools') : tr('Mở rộng công cụ', 'Expand tools')} className="icon-btn !h-8 !w-8 shrink-0"><ChevronDown size={15} className={`transition-transform duration-200 ${navOpen ? 'rotate-180' : ''}`} /></button>
+          </div>
+          {navOpen && (
+            <div className="mt-1 max-h-[34vh] overflow-y-auto [&_a]:!py-1.5 [&>button]:!py-1.5">
+              <button onClick={() => { onNavigate?.(); window.dispatchEvent(new Event(VOICE_EVENT)); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors duration-150 hover:bg-surface hover:text-ink">
+                <AudioLines size={16} strokeWidth={1.5} /> {tr('Trò chuyện giọng nói', 'Voice chat')}
+              </button>
+              {main.map((n) => (
+                <NavLink key={n.href} n={n} active={isOn(n.href)} gid={gid} onNavigate={onNavigate} />
+              ))}
+            </div>
+          )}
+          <button onClick={() => { onNavigate?.(); window.dispatchEvent(new Event('bc-quicknote-open')); }} className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-muted transition-colors duration-150 hover:bg-surface hover:text-ink lg:hidden">
+            <NotebookPen size={16} strokeWidth={1.5} /> {tr('Ghi nhanh', 'Quick note')}
+          </button>
+        </nav>
+      )}
 
       {variant === 'full' && me && (
         <div className="shrink-0 border-t border-line p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">

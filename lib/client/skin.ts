@@ -1,3 +1,6 @@
+import { FX, fxCss, type FxMeta } from './skinfx';
+import { getNoelPref, noelState } from './noel';
+
 // Giao diện tổng thể: lưu cục bộ trên thiết bị (localStorage), không gọi máy chủ, không tốn token.
 export type Vars = { bg: string; surface: string; surface2: string; line: string; ink: string; muted: string; primary: string; accent: string; onPrimary: string };
 export type Skin = { id: string; name: string; desc: string; light: Vars; dark: Vars; serif?: boolean; mono?: boolean; radius?: number; until?: string; layers: { id: string; label: string }[]; tints: { id: string; label: string; color: string }[] };
@@ -112,14 +115,22 @@ export function resolveVars(base: Vars, o: SkinOpts): Vars {
   return { ...base, primary: t, onPrimary: lumOf(rgbv) > 0.6 ? '20 20 20' : '255 255 255' };
 }
 
+/** Danh sách hiệu ứng của một giao diện (kể cả giao diện mặc định). */
+export function fxMeta(id: string): FxMeta | null {
+  if (FX[id]) return FX[id];
+  const sk = SKINS.find((x) => x.id === id);
+  if (!sk) return null;
+  return { tints: sk.tints, layers: sk.layers.map((l) => ({ id: l.id, label: l.label, kind: 'anim' as const, on: true })) };
+}
+
 export function applySkin(): void {
   const el = document.documentElement;
   let st = document.getElementById('bc-skin-style') as HTMLStyleElement | null;
   const p = getSkinPref();
-  const clear = () => { st?.remove(); delete el.dataset.skin; delete el.dataset.skinPat; delete el.dataset.skinGlass; delete el.dataset.skinImg; el.style.removeProperty('--skin-img'); el.style.removeProperty('--skin-dim'); };
   const preset = SKINS.find((x) => x.id === p.id);
-  if (!preset && !(p.id === 'custom' && p.custom)) { clear(); return; }
-  const o = getSkinOpts(p.id);
+  const id = preset ? preset.id : p.id === 'custom' && p.custom ? 'custom' : 'default';
+  const o = getSkinOpts(id);
+  const noel = getNoelPref() && noelState().active;
   let out = '';
   let img = '';
   let dim = 0.75;
@@ -129,9 +140,12 @@ export function applySkin(): void {
     out = `html[data-skin][data-theme='light']{${css(resolveVars(preset.light, o))}}html[data-skin][data-theme='dark']{${css(resolveVars(preset.dark, o))}}`;
     font = preset.serif ? 'serif' : preset.mono ? 'mono' : 'default';
     rad = preset.radius;
-  } else if (p.custom) {
+  } else if (id === 'custom' && p.custom) {
     out = `html[data-skin][data-theme]{${css(resolveVars(p.custom.vars, o))}}`;
     if (p.custom.hasImg) { img = getSkinImg(); dim = p.custom.dim; }
+  } else if (o.primary) {
+    const t = hexToTriplet(o.primary);
+    if (t) out = `html[data-skin][data-theme]{--primary:${t} !important;--on-primary:${lumOf(t.split(' ').map(Number) as RGB) > 0.6 ? '20 20 20' : '255 255 255'} !important;}`;
   }
   if (o.font && o.font !== 'default') font = o.font;
   if (o.shadow === 'flat') out += `html[data-skin] .card{box-shadow:none}`;
@@ -141,9 +155,10 @@ export function applySkin(): void {
   if (font === 'serif') out += `html[data-skin]{--font-sans:var(--font-serif),Georgia,serif}`;
   if (font === 'mono') out += `html[data-skin]{--font-sans:var(--font-mono),ui-monospace,monospace}`;
   if (rad !== undefined) out += `html[data-skin] .card,html[data-skin] .btn,html[data-skin] .input{border-radius:${rad}px}`;
+  if (!noel) out += '\n' + fxCss(id, o.layers, fxMeta(id)?.layers);
   if (!st) { st = document.createElement('style'); st.id = 'bc-skin-style'; document.head.appendChild(st); }
   st.textContent = out;
-  el.dataset.skin = p.id;
+  el.dataset.skin = id;
   if (o.glass) el.dataset.skinGlass = '1'; else delete el.dataset.skinGlass;
   if (o.pattern === 'dots' || o.pattern === 'grid') el.dataset.skinPat = o.pattern; else delete el.dataset.skinPat;
   if (img) { el.dataset.skinImg = '1'; el.style.setProperty('--skin-img', `url("${img}")`); el.style.setProperty('--skin-dim', String(dim)); }

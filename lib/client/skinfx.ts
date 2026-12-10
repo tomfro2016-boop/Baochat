@@ -1,0 +1,178 @@
+// Danh mục hiệu ứng của từng giao diện. Hiệu ứng có `css` chỉ là luật CSS (ký hiệu & = html);
+// hiệu ứng không có `css` được vẽ bởi components/SkinFx.tsx (canvas hoặc phần tử DOM).
+export type FxLayer = { id: string; label: string; kind: 'static' | 'anim'; on?: boolean; css?: string };
+export type FxMeta = { layers: FxLayer[]; tints: { id: string; label: string; color: string }[] };
+
+const S = (id: string, label: string, css: string, on = false): FxLayer => ({ id, label, kind: 'static', on, css });
+const A = (id: string, label: string, on = false, css?: string): FxLayer => ({ id, label, kind: 'anim', on, css });
+
+// --- CSS động dùng chung (mỗi giao diện đổi màu/kiểu riêng) ---
+const SHIMMER = (a: string, b: string) => `@supports (background-clip:text){&:not(.noel) .font-display{background-image:linear-gradient(90deg,${a} 0%,${b} 50%,${a} 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:fx-shim 7s linear infinite}}`;
+const SWEEP = `& .btn-primary{position:relative;overflow:hidden}& .btn-primary::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.38) 50%,transparent 70%);transform:translateX(-130%);animation:fx-sweep 3.6s ease-in-out infinite}`;
+
+export const FX: Record<string, FxMeta> = {
+  default: {
+    tints: [{ id: 'warm', label: 'Cam ấm', color: '#e0764c' }, { id: 'gold', label: 'Vàng', color: '#f5c542' }, { id: 'white', label: 'Trắng', color: '#ffffff' }],
+    layers: [
+      S('cardtop', 'Viền màu trên đỉnh thẻ', '& .card{box-shadow:inset 0 2px 0 rgb(var(--primary)/.5)}'),
+      S('select', 'Màu bôi chọn chữ', '& ::selection{background:rgb(var(--primary)/.28)}'),
+      S('scroll', 'Thanh cuộn màu nhấn', '&{scrollbar-color:rgb(var(--primary)/.55) transparent}& ::-webkit-scrollbar{width:9px;height:9px}& ::-webkit-scrollbar-thumb{background:rgb(var(--primary)/.5);border-radius:99px}'),
+      S('btn', 'Nút chính chuyển sắc', '& .btn-primary{background-image:linear-gradient(135deg,rgb(var(--primary)),rgb(var(--accent)))}'),
+      S('focus', 'Vòng sáng khi nhập liệu', '& .input:focus{box-shadow:0 0 0 3px rgb(var(--primary)/.25)}'),
+      S('title', 'Tiêu đề gạch chân màu', '& .font-display{text-decoration:underline;text-decoration-color:rgb(var(--primary)/.45);text-decoration-thickness:3px;text-underline-offset:6px}'),
+      S('chip', 'Thẻ tag viền đậm', '& .chip{border-color:rgb(var(--primary)/.5)}'),
+      S('side', 'Thanh bên phủ sắc nhẹ', '& aside{background-image:linear-gradient(to bottom,rgb(var(--primary)/.07),transparent 45%)}'),
+      S('bg', 'Nền chuyển sắc nhẹ', '& body{background-image:linear-gradient(160deg,rgb(var(--primary)/.06),transparent 40%,rgb(var(--accent)/.05))}'),
+      S('quote', 'Trích dẫn viền màu', '& .prose-bc blockquote{border-left:3px solid rgb(var(--primary));padding-left:.8rem}'),
+      S('code', 'Đoạn mã nền ấm', '& .prose-bc code{background:rgb(var(--primary)/.1)}'),
+      S('corner', 'Góc thẻ vát lệch', '& .card{border-radius:6px 20px 6px 20px}'),
+      S('link', 'Liên kết gạch gợn sóng', '& .prose-bc a{text-decoration:underline wavy rgb(var(--primary)/.6)}'),
+      A('embers', 'Tàn lửa ấm bay lên'),
+      A('net', 'Mạng chấm nối nhau'),
+      A('sparkles', 'Sao nhỏ lấp lánh'),
+      A('orbs', 'Quầng sáng mờ trôi'),
+      A('aurora', 'Dải cực quang'),
+      A('shapes', 'Hình học xoay bay lên'),
+      A('topline', 'Vệt sáng chạy trên đỉnh'),
+      A('trail', 'Vệt sáng theo con trỏ'),
+      A('burst', 'Pháo sáng khi bấm'),
+      A('shimmer', 'Tiêu đề ánh kim chạy', false, SHIMMER('rgb(var(--ink))', 'rgb(var(--primary))')),
+      A('hover', 'Thẻ nâng lên khi rê chuột', false, '& .card{transition:transform .25s,box-shadow .25s}& .card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgb(var(--ink)/.12)}'),
+      A('sweep', 'Ánh sáng quét qua nút chính', false, SWEEP),
+    ],
+  },
+  sakura: {
+    tints: [{ id: 'pink', label: 'Hồng', color: '#f4a6c0' }, { id: 'white', label: 'Trắng', color: '#fff0f5' }, { id: 'red', label: 'Đỏ', color: '#e0607e' }],
+    layers: [
+      S('cardtop', 'Thẻ viền cánh hoa', '& .card{box-shadow:inset 0 2px 0 rgb(var(--primary)/.55);border-radius:20px 20px 20px 6px}', true),
+      S('select', 'Bôi chọn màu hồng', '& ::selection{background:rgb(var(--primary)/.28)}', true),
+      S('scroll', 'Thanh cuộn hồng', '&{scrollbar-color:rgb(var(--primary)/.55) transparent}& ::-webkit-scrollbar{width:9px;height:9px}& ::-webkit-scrollbar-thumb{background:rgb(var(--primary)/.5);border-radius:99px}', true),
+      S('btn', 'Nút bo tròn chuyển sắc', '& .btn-primary{border-radius:999px;background-image:linear-gradient(135deg,rgb(var(--primary)),rgb(var(--primary)/.7))}'),
+      S('input', 'Ô nhập viền hồng nhạt', '& .input{border-color:rgb(var(--primary)/.35)}& .input:focus{box-shadow:0 0 0 3px rgb(var(--primary)/.2)}'),
+      S('title', 'Tiêu đề gạch gợn sóng', '& .font-display{text-decoration:underline wavy rgb(var(--primary)/.5);text-underline-offset:7px}'),
+      S('chip', 'Tag nền hồng không viền', '& .chip{background:rgb(var(--primary)/.1);border-color:transparent}'),
+      S('side', 'Thanh bên phủ hồng', '& aside{background-image:linear-gradient(to bottom,rgb(var(--primary)/.09),transparent 55%)}'),
+      S('bg', 'Nền hồng loang hai góc', '& body{background-image:radial-gradient(50% 40% at 0% 0%,rgb(var(--primary)/.14),transparent),radial-gradient(45% 40% at 100% 100%,rgb(var(--primary)/.1),transparent);background-attachment:fixed}'),
+      S('quote', 'Trích dẫn nền hồng', '& .prose-bc blockquote{border-left:3px solid rgb(var(--primary)/.7);background:rgb(var(--primary)/.06);border-radius:0 12px 12px 0;padding:.4rem .8rem}'),
+      S('code', 'Đoạn mã nền hồng', '& .prose-bc code{background:rgb(var(--primary)/.1)}'),
+      S('strip', 'Dải hoa trên đỉnh trang', '& body::before{content:"";position:fixed;left:0;right:0;top:0;height:4px;z-index:60;pointer-events:none;background:repeating-linear-gradient(90deg,rgb(var(--primary)/.6) 0 14px,rgb(var(--primary)/.2) 14px 28px)}'),
+      S('link', 'Liên kết màu hồng', '& .prose-bc a{color:rgb(var(--primary));text-decoration-color:rgb(var(--primary)/.4)}'),
+      A('petals', 'Cánh hoa rơi', true),
+      A('petalsfar', 'Cánh hoa nhỏ ở xa'),
+      A('lanterns', 'Lồng đèn giấy bay lên'),
+      A('butterflies', 'Bướm bay lượn'),
+      A('sparkles', 'Sao hồng lấp lánh'),
+      A('mist', 'Sương hồng thở nhẹ', true),
+      A('branch', 'Cành hoa đung đưa'),
+      A('breeze', 'Làn gió thoảng'),
+      A('trail', 'Cánh hoa theo con trỏ'),
+      A('burst', 'Hoa nở khi bấm'),
+      A('shimmer', 'Tiêu đề ánh hồng chạy', false, SHIMMER('rgb(var(--ink))', 'rgb(var(--primary))')),
+      A('hover', 'Thẻ bồng bềnh khi rê chuột', true, '& .card{transition:transform .3s,box-shadow .3s}& .card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgb(var(--primary)/.18)}'),
+    ],
+  },
+  ocean: {
+    tints: [{ id: 'aqua', label: 'Xanh ngọc', color: '#7fd6f0' }, { id: 'white', label: 'Trắng', color: '#ffffff' }, { id: 'teal', label: 'Lục bảo', color: '#4ad2b8' }],
+    layers: [
+      S('cardtop', 'Thẻ viền nước phía trên', '& .card{border-top:3px solid rgb(var(--primary)/.6)}', true),
+      S('select', 'Bôi chọn màu biển', '& ::selection{background:rgb(var(--primary)/.28)}', true),
+      S('scroll', 'Thanh cuộn xanh biển', '&{scrollbar-color:rgb(var(--primary)/.55) transparent}& ::-webkit-scrollbar{width:9px;height:9px}& ::-webkit-scrollbar-thumb{background:rgb(var(--primary)/.5);border-radius:99px}', true),
+      S('btn', 'Nút chuyển sắc biển', '& .btn-primary{background-image:linear-gradient(135deg,rgb(var(--primary)),rgb(var(--accent)))}'),
+      S('input', 'Ô nhập sáng xanh', '& .input:focus{box-shadow:0 0 0 3px rgb(var(--primary)/.25);border-color:rgb(var(--primary))}'),
+      S('title', 'Tiêu đề gạch sóng xanh', '& .font-display{text-decoration:underline wavy rgb(var(--primary)/.55);text-underline-offset:7px}'),
+      S('side', 'Thanh bên sắc nước', '& aside{background-image:linear-gradient(to bottom,rgb(var(--primary)/.1),rgb(var(--accent)/.08))}'),
+      S('bg', 'Nền chuyển từ trời xuống nước', '& body{background-image:linear-gradient(180deg,rgb(var(--primary)/.05),transparent 35%,rgb(var(--accent)/.08));background-attachment:fixed}'),
+      S('floor', 'Đường chân sóng ở đáy', '& body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:3px;z-index:60;pointer-events:none;opacity:.7;background:linear-gradient(90deg,rgb(var(--primary)),rgb(var(--accent)),rgb(var(--primary)))}'),
+      S('round', 'Thẻ bo tròn lớn', '& .card{border-radius:22px}'),
+      S('quote', 'Trích dẫn dải nước', '& .prose-bc blockquote{border-left:4px solid rgb(var(--primary)/.6);background:rgb(var(--primary)/.06);padding:.4rem .8rem}'),
+      S('code', 'Đoạn mã nền xanh', '& .prose-bc code{background:rgb(var(--primary)/.1)}'),
+      S('chip', 'Tag xanh nhạt', '& .chip{background:rgb(var(--primary)/.1);border-color:rgb(var(--primary)/.3)}'),
+      A('bubbles', 'Bọt nước nổi lên', true),
+      A('waves', 'Hai lớp sóng ở đáy', true),
+      A('rays', 'Tia nắng xuyên nước', true),
+      A('fish', 'Đàn cá bơi ngang'),
+      A('jelly', 'Sứa trôi lững lờ'),
+      A('plankton', 'Sinh vật phù du lấp lánh'),
+      A('caustics', 'Vệt sáng dưới nước'),
+      A('seaweed', 'Rong biển đung đưa'),
+      A('trail', 'Gợn sóng theo con trỏ'),
+      A('burst', 'Bọt nước khi bấm'),
+      A('shimmer', 'Tiêu đề ánh nước chạy', false, SHIMMER('rgb(var(--ink))', 'rgb(var(--primary))')),
+      A('hover', 'Thẻ nhấp nhô khi rê chuột', false, '& .card:hover{animation:fx-bob 1s ease-in-out infinite alternate}'),
+    ],
+  },
+  forest: {
+    tints: [{ id: 'yellow', label: 'Vàng', color: '#f5e56b' }, { id: 'green', label: 'Xanh lá', color: '#9be86a' }, { id: 'blue', label: 'Xanh lam', color: '#8fd0ff' }],
+    layers: [
+      S('cardtop', 'Thẻ viền cành lá bên trái', '& .card{border-left:4px solid rgb(var(--primary)/.6)}', true),
+      S('select', 'Bôi chọn màu rêu', '& ::selection{background:rgb(var(--primary)/.3)}', true),
+      S('scroll', 'Thanh cuộn xanh rêu', '&{scrollbar-color:rgb(var(--primary)/.55) transparent}& ::-webkit-scrollbar{width:9px;height:9px}& ::-webkit-scrollbar-thumb{background:rgb(var(--primary)/.5);border-radius:99px}', true),
+      S('btn', 'Nút chuyển sắc lá', '& .btn-primary{background-image:linear-gradient(135deg,rgb(var(--primary)),rgb(var(--accent)))}'),
+      S('input', 'Ô nhập viền xanh', '& .input{border-color:rgb(var(--primary)/.35)}& .input:focus{box-shadow:0 0 0 3px rgb(var(--primary)/.22)}'),
+      S('title', 'Tiêu đề gạch chấm', '& .font-display{text-decoration:underline dotted rgb(var(--primary)/.6);text-decoration-thickness:3px;text-underline-offset:7px}'),
+      S('chip', 'Tag nâu lá', '& .chip{background:rgb(var(--accent)/.12);border-color:rgb(var(--accent)/.3)}'),
+      S('side', 'Thanh bên phủ rêu', '& aside{background-image:linear-gradient(to bottom,rgb(var(--primary)/.1),transparent 60%)}'),
+      S('bg', 'Nền loang rêu dưới chân', '& body{background-image:radial-gradient(70% 45% at 50% 100%,rgb(var(--primary)/.14),transparent);background-attachment:fixed}'),
+      S('quote', 'Trích dẫn thân cây', '& .prose-bc blockquote{border-left:4px double rgb(var(--accent)/.7);padding-left:.8rem}'),
+      S('code', 'Đoạn mã nền rêu', '& .prose-bc code{background:rgb(var(--primary)/.12)}'),
+      S('grass', 'Dải cỏ ở đáy trang', '& body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:6px;z-index:60;pointer-events:none;background:repeating-linear-gradient(90deg,rgb(var(--primary)/.55) 0 3px,transparent 3px 7px)}'),
+      S('link', 'Liên kết màu nâu lá', '& .prose-bc a{color:rgb(var(--accent));text-decoration-color:rgb(var(--accent)/.4)}'),
+      A('fireflies', 'Đom đóm phát sáng', true),
+      A('leaves', 'Lá rơi', true),
+      A('fog', 'Sương mù trôi', true),
+      A('butterflies', 'Bướm rừng bay lượn'),
+      A('seeds', 'Hạt bồ công anh bay'),
+      A('pollen', 'Phấn hoa lơ lửng'),
+      A('birds', 'Đàn chim bay ngang'),
+      A('shafts', 'Tia nắng xuyên tán lá'),
+      A('vines', 'Dây leo đung đưa'),
+      A('trail', 'Đom đóm theo con trỏ'),
+      A('burst', 'Lá tung bay khi bấm'),
+      A('shimmer', 'Tiêu đề ánh xanh chạy', false, SHIMMER('rgb(var(--ink))', 'rgb(var(--primary))')),
+      A('hover', 'Thẻ rung nhẹ như lá khi rê chuột', false, '& .card:hover{transform-origin:50% 0;animation:fx-sway 1.2s ease-in-out infinite alternate}'),
+    ],
+  },
+  paper: {
+    tints: [{ id: 'sepia', label: 'Nâu đất', color: '#a0703c' }, { id: 'gold', label: 'Vàng đồng', color: '#c9a227' }, { id: 'grey', label: 'Xám tro', color: '#8a8a8a' }],
+    layers: [
+      S('vignette', 'Viền tối cổ điển', '&::before{content:"";position:fixed;inset:0;z-index:53;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgb(70 45 20/.22) 100%)}', true),
+      S('grain', 'Vân giấy', '&::after{content:"";position:fixed;inset:0;z-index:53;pointer-events:none;opacity:.16;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'160\' height=\'160\'><filter id=\'n\'><feTurbulence type=\'fractalNoise\' baseFrequency=\'.9\' numOctaves=\'2\' stitchTiles=\'stitch\'/><feColorMatrix values=\'0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .7 0\'/></filter><rect width=\'100%\' height=\'100%\' filter=\'url(%23n)\'/></svg>")}', true),
+      S('select', 'Bôi chọn màu mực', '& ::selection{background:rgb(var(--primary)/.3)}', true),
+      S('card', 'Thẻ viền mực kép', '& .card{border-style:double;border-width:3px}'),
+      S('scroll', 'Thanh cuộn màu da', '&{scrollbar-color:rgb(var(--primary)/.55) transparent}& ::-webkit-scrollbar{width:9px;height:9px}& ::-webkit-scrollbar-thumb{background:rgb(var(--primary)/.5);border-radius:99px}'),
+      S('btn', 'Nút da có đường chỉ', '& .btn-primary{box-shadow:inset 0 -2px 0 rgb(0 0 0/.2)}'),
+      S('input', 'Ô nhập chỉ gạch chân', '& .input{border-radius:0;border-width:0 0 2px 0;background:transparent}'),
+      S('title', 'Tiêu đề gạch chân đôi', '& .font-display{text-decoration:underline double rgb(var(--ink)/.5);text-underline-offset:6px}'),
+      S('chip', 'Tag viền đứt như tem', '& .chip{border-style:dashed}'),
+      S('side', 'Thanh bên giấy kẻ dòng', '& aside{background-image:repeating-linear-gradient(to bottom,transparent 0 27px,rgb(var(--line)/.45) 27px 28px)}'),
+      S('lined', 'Nền giấy kẻ ngang', '& body{background-image:repeating-linear-gradient(to bottom,transparent 0 31px,rgb(var(--line)/.3) 31px 32px);background-attachment:fixed}'),
+      S('quote', 'Trích dẫn như thư tay', '& .prose-bc blockquote{border-left:3px solid rgb(var(--ink)/.4);font-style:italic;padding-left:.8rem}'),
+      S('code', 'Đoạn mã kiểu máy chữ', '& .prose-bc code{background:rgb(var(--ink)/.07);font-family:var(--font-mono),monospace}'),
+      S('spine', 'Gáy sách bên trái', '& body::before{content:"";position:fixed;left:0;top:0;bottom:0;width:7px;z-index:60;pointer-events:none;background:linear-gradient(90deg,rgb(var(--ink)/.28),transparent)}'),
+      S('link', 'Liên kết gạch mực', '& .prose-bc a{color:rgb(var(--ink));text-decoration:underline solid rgb(var(--ink)/.6)}'),
+      A('dust', 'Bụi giấy bay', true),
+      A('pages', 'Trang giấy rơi lật'),
+      A('inkdrops', 'Giọt mực loang'),
+      A('moths', 'Bướm đêm vờn quanh'),
+      A('planes', 'Máy bay giấy lượn ngang'),
+      A('candle', 'Ánh nến lập loè'),
+      A('lightleak', 'Vệt sáng ngả vàng trôi'),
+      A('curl', 'Góc trang cuộn nhấp nhô'),
+      A('caret', 'Con trỏ máy chữ nhấp nháy'),
+      A('trail', 'Vệt mực theo con trỏ'),
+      A('burst', 'Mực bắn khi bấm'),
+      A('shimmer', 'Tiêu đề ánh đồng chạy', false, SHIMMER('rgb(var(--ink))', 'rgb(var(--primary))')),
+      A('hover', 'Thẻ nghiêng nhẹ khi rê chuột', true, '& .card{transition:transform .25s}& .card:hover{transform:rotate(-.5deg) translateY(-2px)}'),
+    ],
+  },
+};
+
+export const FX_IDS = Object.keys(FX);
+
+/** CSS của các hiệu ứng chỉ-bằng-CSS đang bật (đã thay & bằng html). */
+export function fxCss(skinId: string, layers: Record<string, boolean> | undefined, extra?: FxLayer[]): string {
+  const meta = FX[skinId];
+  const list = meta ? meta.layers : extra || [];
+  return list.filter((l) => l.css && (layers?.[l.id] ?? l.on ?? false)).map((l) => l.css!.split('&').join('html')).join('\n');
+}
+export const layerEnabled = (l: FxLayer, layers?: Record<string, boolean>) => layers?.[l.id] ?? l.on ?? false;

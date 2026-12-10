@@ -48,6 +48,7 @@ const PTS: [number, number][] = [[8, 12], [22, 58], [36, 24], [48, 70], [58, 10]
 // Hạt minh hoạ đúng chủ đề của từng giao diện (tĩnh, chỉ để xem trước).
 function Deco({ id, color }: { id: string; color: string }) {
   const dot = (i: number, st: React.CSSProperties) => <span key={i} className="absolute" style={{ left: `${PTS[i][0]}%`, top: `${PTS[i][1]}%`, ...st }} />;
+  if (id === 'default') return <>{PTS.slice(0, 7).map((_, i) => dot(i, { width: 3 + (i % 3) * 2, height: 3 + (i % 3) * 2, background: color, borderRadius: 99, opacity: 0.55, boxShadow: `0 0 6px ${color}` }))}</>;
   if (id === 'sakura') return <>{PTS.slice(0, 9).map((_, i) => dot(i, { width: 7, height: 9, background: color, borderRadius: '60% 60% 60% 60% / 70% 70% 40% 40%', transform: `rotate(${i * 40}deg)`, opacity: 0.85 }))}</>;
   if (id === 'ocean') return <>{PTS.slice(0, 8).map((_, i) => dot(i, { width: 4 + (i % 3) * 3, height: 4 + (i % 3) * 3, border: `1px solid ${color}`, borderRadius: 99, opacity: 0.8 }))}<span className="absolute inset-x-0 bottom-0 h-[10%]" style={{ background: color, opacity: 0.35, borderRadius: '50% 50% 0 0 / 100% 100% 0 0' }} /></>;
   if (id === 'forest') return <>{PTS.slice(0, 9).map((_, i) => dot(i, { width: 3, height: 3, background: color, borderRadius: 99, boxShadow: `0 0 6px 2px ${color}` }))}</>;

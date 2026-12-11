@@ -1,5 +1,6 @@
 'use client';
 
+import { getLite } from '@/lib/client/skinextras';
 import { useEffect, useRef, useState } from 'react';
 import { fxMeta, getSkinOpts, getSkinPref, SKIN_EVENT, type SkinOpts } from '@/lib/client/skin';
 import { layerEnabled } from '@/lib/client/skinfx';
@@ -308,15 +309,56 @@ function net(c: Ctx): Sys {
   };
 }
 
+function binaryRise(c: Ctx): Sys {
+  const d = Array.from({ length: c.n(46) }, () => ({ x: rnd(0, c.W), y: rnd(0, c.H), v: rnd(30, 90), ch: Math.random() < 0.5 ? '0' : '1', s: rnd(10, 17), a: rnd(0.2, 0.6), t: rnd(0, 3) }));
+  return {
+    step(dt, w, h) { for (const q of d) { q.y -= q.v * c.sp * dt; q.t += dt; if (q.t > 0.8) { q.t = 0; q.ch = Math.random() < 0.5 ? '0' : '1'; } if (q.y < -12) { q.y = h + 12; q.x = rnd(0, w); } } },
+    draw(g) { g.fillStyle = c.color; for (const q of d) { g.globalAlpha = q.a; g.font = `${q.s}px ui-monospace, monospace`; g.fillText(q.ch, q.x, q.y); } },
+  };
+}
+function hexDrift(c: Ctx): Sys {
+  const H = '0123456789ABCDEF', mk = () => H[Math.floor(rnd(0, 16))] + H[Math.floor(rnd(0, 16))];
+  const d = Array.from({ length: c.n(22) }, () => ({ x: rnd(0, c.W), y: rnd(0, c.H), v: rnd(14, 46), t: mk(), a: rnd(0.15, 0.45), k: rnd(0, 2) }));
+  return {
+    step(dt, w) { for (const q of d) { q.x += q.v * c.sp * dt; q.k += dt; if (q.k > 1.4) { q.k = 0; q.t = mk(); } if (q.x > w + 20) { q.x = -20; } } },
+    draw(g) { g.fillStyle = c.color; g.font = '13px ui-monospace, monospace'; for (const q of d) { g.globalAlpha = q.a; g.fillText(q.t, q.x, q.y); } },
+  };
+}
+function packets(c: Ctx): Sys {
+  const rows = Array.from({ length: c.n(7) }, (_, i) => ({ y: ((i + 1) / (c.n(7) + 1)) * c.H, x: rnd(0, c.W), v: rnd(120, 280) * (Math.random() < 0.5 ? 1 : -1) }));
+  return {
+    step(dt, w) { for (const q of rows) { q.x += q.v * c.sp * dt; if (q.x > w + 30) q.x = -30; if (q.x < -30) q.x = w + 30; } },
+    draw(g, dark) {
+      g.strokeStyle = c.color; g.lineWidth = 1; g.fillStyle = c.color;
+      for (const q of rows) { g.globalAlpha = 0.08; g.beginPath(); g.moveTo(0, q.y); g.lineTo(c.W, q.y); g.stroke(); g.globalAlpha = dark ? 0.85 : 0.65; g.fillRect(q.x, q.y - 2, 12, 4); g.globalAlpha = 0.3; g.fillRect(q.x - Math.sign(q.v) * 16, q.y - 1.5, 10, 3); }
+    },
+  };
+}
+function balloons(c: Ctx): Sys {
+  const cols = ['#ff7a59', '#ffb347', '#c06ad8', '#ff8fb1', '#ffd27a'];
+  const b = Array.from({ length: c.n(5) }, () => ({ x: rnd(0, c.W), y: rnd(c.H * 0.2, c.H), v: rnd(8, 20), r: rnd(14, 26), ph: rnd(0, 6.28), col: cols[Math.floor(rnd(0, cols.length))] }));
+  return {
+    step(dt, w, h) { for (const q of b) { q.ph += dt * 0.6; q.y -= q.v * c.sp * dt; q.x += Math.sin(q.ph) * 10 * c.sp * dt; if (q.y < -80) { q.y = h + 80; q.x = rnd(0, w); } } },
+    draw(g, dark) {
+      for (const q of b) {
+        g.globalAlpha = dark ? 0.75 : 0.6; g.fillStyle = q.col; g.beginPath(); g.ellipse(q.x, q.y, q.r, q.r * 1.15, 0, 0, TAU); g.fill();
+        g.globalAlpha = 0.35; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(q.x - q.r * 0.3, q.y - q.r * 0.3, q.r * 0.25, q.r * 0.4, -0.5, 0, TAU); g.fill();
+        g.globalAlpha = 0.6; g.strokeStyle = '#6b4a3a'; g.lineWidth = 1; g.beginPath(); g.moveTo(q.x - q.r * 0.5, q.y + q.r); g.lineTo(q.x - 4, q.y + q.r * 1.7); g.moveTo(q.x + q.r * 0.5, q.y + q.r); g.lineTo(q.x + 4, q.y + q.r * 1.7); g.stroke(); g.fillStyle = '#8a5a3a'; g.fillRect(q.x - 4, q.y + q.r * 1.7, 8, 6);
+      }
+    },
+  };
+}
+
 const CANVAS: Record<string, (c: Ctx) => Sys> = {
-  'default.embers': embers, 'default.net': net, 'default.sparkles': sparkles,
+  'glass.sparkles': sparkles, 'default.embers': embers, 'default.net': net, 'default.sparkles': sparkles,
   'sakura.petals': (c) => petals(c), 'sakura.petalsfar': (c) => petals(c, { sz: 0.55, al: 0.45, vy: 0.55, n: 30 }), 'sakura.lanterns': lanterns,
   'sakura.butterflies': (c) => flyers(c, ['#f7a8c4', '#ffd36b', '#c9a0ff', '#8fd0ff'], 7, 6, 9), 'sakura.sparkles': sparkles,
   'ocean.bubbles': bubbles, 'ocean.fish': fish, 'ocean.jelly': jelly, 'ocean.plankton': (c) => dust(c, '#a8ecff', 50),
   'forest.fireflies': fireflies, 'forest.leaves': leaves, 'forest.butterflies': (c) => flyers(c, ['#e8d26a', '#9be86a', '#ffb14a', '#d6f0ff'], 6.5, 5, 8),
   'forest.seeds': seeds, 'forest.pollen': (c) => dust(c, '#f2d675', 40), 'forest.birds': (c) => crossing(c, 'bird'),
   'paper.dust': (c) => dust(c), 'paper.pages': pages, 'paper.inkdrops': inkdrops, 'paper.moths': (c) => flyers(c, ['#cdb68a', '#bfa77a'], 5, 4, 14), 'paper.planes': (c) => crossing(c, 'plane'),
-  'terminal.rain': codeRain, 'sunset.stars': stars,
+  'terminal.rain': codeRain, 'terminal.binary': binaryRise, 'terminal.hex': hexDrift, 'terminal.packets': packets,
+  'sunset.stars': stars, 'sunset.birds': (c) => crossing(c, 'bird'), 'sunset.lanterns': lanterns, 'sunset.sparkles': sparkles, 'sunset.balloons': balloons, 'sunset.fireflies': fireflies,
 };
 
 // ---------- Hiệu ứng theo con trỏ ----------
@@ -324,7 +366,9 @@ type P = { x: number; y: number; vx: number; vy: number; t: number; life: number
 const POINTER: Record<string, { trail: string; burst: string }> = {
   default: { trail: 'spark', burst: 'spark' }, sakura: { trail: 'petal', burst: 'petal' }, ocean: { trail: 'ring', burst: 'bubble' },
   forest: { trail: 'glow', burst: 'leaf' }, paper: { trail: 'ink', burst: 'ink' },
+  glass: { trail: 'spark', burst: 'spark' }, terminal: { trail: 'code', burst: 'code' }, sunset: { trail: 'spark', burst: 'spark' },
 };
+const CH = '01<>{}/;=$#&*';
 function drawP(g: CanvasRenderingContext2D, p: P, color: string, dark: boolean) {
   const k = p.t / p.life, a = 1 - k;
   g.save(); g.translate(p.x, p.y);
@@ -334,6 +378,7 @@ function drawP(g: CanvasRenderingContext2D, p: P, color: string, dark: boolean) 
     case 'bubble': g.globalAlpha = a * 0.8; g.strokeStyle = color; g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, p.r, 0, TAU); g.stroke(); break;
     case 'glow': { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 10); gr.addColorStop(0, color); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a * (dark ? 0.9 : 0.6); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.fill(); break; }
     case 'leaf': g.rotate(p.rot); g.globalAlpha = a; leafPath(g, p.r, p.col || '#7aa23c'); break;
+    case 'code': g.globalAlpha = a * 0.9; g.fillStyle = color; g.font = '13px ui-monospace, monospace'; g.fillText(CH[Math.floor(p.rot * 7) % CH.length], 0, 0); break;
     case 'ink': g.globalAlpha = a * 0.55; g.fillStyle = dark ? '#d6c3a0' : '#3b2a1e'; g.beginPath(); g.arc(0, 0, Math.max(0.5, p.r * (1 - k * 0.5)), 0, TAU); g.fill(); break;
     default: { const r = p.r * (1 - k * 0.4); g.globalAlpha = a; g.fillStyle = color; g.beginPath(); g.moveTo(0, -r); g.quadraticCurveTo(0, 0, r, 0); g.quadraticCurveTo(0, 0, 0, r); g.quadraticCurveTo(0, 0, -r, 0); g.quadraticCurveTo(0, 0, 0, -r); g.fill(); }
   }
@@ -407,6 +452,7 @@ function CanvasFx({ skin, ids, trail, burst, density, speed, color }: { skin: st
   return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-[54]" />;
 }
 
+const BOOT = ['[ OK ] khởi tạo nhân hệ thống', '[ OK ] nạp mô-đun mạng', '[ OK ] mount /dev/baochat', '[ OK ] bật dịch vụ chat', '[ .. ] chờ kết nối', '[ OK ] sẵn sàng', '[ OK ] đồng bộ bộ nhớ', '[ OK ] kiểm tra token'];
 const Blossom = ({ x, y }: { x: number; y: number }) => (
   <g transform={`translate(${x} ${y})`}>
     {[0, 1, 2, 3, 4].map((i) => <circle key={i} cx={Math.cos((i / 5) * TAU) * 6} cy={Math.sin((i / 5) * TAU) * 6} r={5.2} fill="#f6b4cb" />)}
@@ -451,12 +497,21 @@ function Dom({ k, tint }: { k: string; tint: string }) {
     case 'paper.lightleak': return <div aria-hidden className="fx-leak"><i /></div>;
     case 'paper.curl': return <div aria-hidden className="fx-curl" />;
     case 'paper.caret': return <div aria-hidden className="fx-caret" />;
+    case 'glass.orbs':
     case 'default.orbs': return <div aria-hidden className="fx-orbs"><i /><i /><i /><i /></div>;
+    case 'glass.aurora':
     case 'default.aurora': return <div aria-hidden className="fx-aurora"><i /></div>;
     case 'default.shapes': return <div aria-hidden className="fx-shapes"><i /><i /><i /><i /><i /><i /><i /></div>;
     case 'default.topline': return <div aria-hidden className="fx-topline"><i /></div>;
     case 'terminal.scan': return <div aria-hidden className="fx-scan"><i /></div>;
     case 'terminal.cursor': return <div aria-hidden className="fx-cursor" style={{ background: tint }} />;
+    case 'terminal.glitch': return <div aria-hidden className="fx-glitch"><i /><i /><i /></div>;
+    case 'terminal.radar': return <div aria-hidden className="fx-radar" style={{ color: tint }}><i /></div>;
+    case 'terminal.boot': return <div aria-hidden className="fx-boot" style={{ color: tint }}><div>{BOOT.map((t, i) => <p key={i}>{t}</p>)}{BOOT.map((t, i) => <p key={`b${i}`}>{t}</p>)}</div></div>;
+    case 'terminal.flicker': return <div aria-hidden className="fx-flicker" />;
+    case 'sunset.rays': return <div aria-hidden className="fx-sunrays"><i /></div>;
+    case 'sunset.sea': return <div aria-hidden className="fx-sea"><i /><i /><i /><i /></div>;
+    case 'sunset.haze': return <div aria-hidden className="fx-haze" />;
     case 'sunset.clouds': return <div aria-hidden className="fx-clouds"><i /><i /><i /></div>;
     case 'sunset.glow': return <div aria-hidden className="fx-sun" />;
     default: return null;
@@ -467,8 +522,10 @@ function Dom({ k, tint }: { k: string; tint: string }) {
 export default function SkinFx() {
   const [id, setId] = useState('default');
   const [o, setO] = useState<SkinOpts>({});
+  const [lite, setLiteS] = useState(false);
   useEffect(() => {
     const sync = () => {
+      setLiteS(getLite());
       const noel = getNoelPref() && noelState().active;
       const p = getSkinPref();
       const sid = noel ? '' : p.id === 'custom' ? '' : p.id;
@@ -482,7 +539,7 @@ export default function SkinFx() {
     return () => { window.removeEventListener(SKIN_EVENT, sync); window.removeEventListener(NOEL_EVENT, sync); window.removeEventListener('storage', sync); };
   }, []);
   const meta = id ? fxMeta(id) : null;
-  if (!meta) return null;
+  if (!meta || lite) return null;
   const tint = (meta.tints.find((t) => t.id === o.tint) || meta.tints[0]).color;
   const act = meta.layers.filter((l) => !l.css && layerEnabled(l, o.layers)).map((l) => l.id);
   const canvasIds = act.map((l) => `${id}.${l}`).filter((k) => CANVAS[k]);

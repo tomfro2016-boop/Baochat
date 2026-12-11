@@ -471,3 +471,36 @@ html[data-skin-glass]:not([data-skin-img]) body { background-image: radial-gradi
 .fx-topline i { position: absolute; top: 0; left: 0; width: 30%; height: 100%; background: linear-gradient(90deg, transparent, rgb(var(--primary)), transparent); animation: fx-topline 5s ease-in-out infinite; }
 @keyframes fx-topline { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 @media (prefers-reduced-motion: reduce) { .fx-branch, .fx-breeze i, .fx-caustics i, .fx-seaweed svg, .fx-shafts i, .fx-vine, .fx-candle, .fx-candle b, .fx-leak i, .fx-curl, .fx-caret, .fx-orbs i, .fx-aurora i, .fx-shapes i, .fx-topline i { animation: none; } }
+
+/* ---- Terminal & Hoàng hôn: hiệu ứng bổ sung ---- */
+.fx-glitch, .fx-radar, .fx-boot, .fx-flicker, .fx-sunrays, .fx-sea, .fx-haze { position: fixed; pointer-events: none; z-index: 53; }
+.fx-glitch { inset: 0; overflow: hidden; }
+.fx-glitch i { position: absolute; left: 0; right: 0; height: 6px; background: rgb(var(--primary) / 0.14); mix-blend-mode: screen; opacity: 0; animation: fx-glitch 6s steps(1) infinite; }
+.fx-glitch i:nth-child(1) { top: 22%; } .fx-glitch i:nth-child(2) { top: 57%; animation-delay: -2.1s; height: 3px; } .fx-glitch i:nth-child(3) { top: 81%; animation-delay: -4s; height: 9px; }
+@keyframes fx-glitch { 0%, 92%, 100% { opacity: 0; transform: translateX(0); } 93% { opacity: 1; transform: translateX(-14px); } 95% { opacity: 1; transform: translateX(18px); } 97% { opacity: .6; transform: translateX(-6px); } }
+.fx-radar { right: 18px; bottom: 44px; width: 96px; height: 96px; border-radius: 50%; border: 1px solid currentColor; opacity: .5; background: radial-gradient(circle, transparent 0 30%, currentColor 31% 31.6%, transparent 32% 62%, currentColor 63% 63.6%, transparent 64%); }
+.fx-radar i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, currentColor, transparent 28%); opacity: .55; animation: fx-spin 4s linear infinite; }
+@keyframes fx-spin { to { transform: rotate(360deg); } }
+.fx-boot { left: 12px; bottom: 36px; width: 240px; height: 120px; overflow: hidden; opacity: .4; font: 11px/1.45 ui-monospace, monospace; -webkit-mask-image: linear-gradient(to top, #000 40%, transparent); mask-image: linear-gradient(to top, #000 40%, transparent); }
+.fx-boot > div { animation: fx-boot 14s linear infinite; } .fx-boot p { margin: 0; white-space: nowrap; }
+@keyframes fx-boot { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.fx-flicker { inset: 0; background: rgb(var(--primary) / 0.025); animation: fx-flick 3.2s steps(1) infinite; }
+@keyframes fx-flick { 0%, 100% { opacity: 1; } 8% { opacity: .2; } 10% { opacity: .9; } 52% { opacity: .5; } 54% { opacity: 1; } 78% { opacity: .3; } }
+@keyframes fx-jit { 0% { transform: translate(0, 0); } 50% { transform: translate(-1px, 1px); } 100% { transform: translate(1px, 0); } }
+.fx-sunrays { left: 0; right: 0; bottom: 0; height: 70vh; overflow: hidden; }
+.fx-sunrays i { position: absolute; left: 50%; bottom: -60vh; width: 160vmax; height: 160vmax; margin-left: -80vmax; background: repeating-conic-gradient(from 0deg at 50% 50%, rgb(var(--primary) / 0.07) 0 6deg, transparent 6deg 18deg); animation: fx-spin 140s linear infinite; -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 38%); mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 38%); }
+.fx-sea { left: 0; right: 0; bottom: 0; height: 22vh; overflow: hidden; }
+.fx-sea i { position: absolute; left: -10%; width: 120%; height: 2px; background: linear-gradient(90deg, transparent, rgb(var(--primary) / .55), transparent); animation: fx-sea 5s ease-in-out infinite alternate; }
+.fx-sea i:nth-child(1) { bottom: 8%; } .fx-sea i:nth-child(2) { bottom: 24%; animation-delay: -1.3s; width: 90%; } .fx-sea i:nth-child(3) { bottom: 44%; animation-delay: -2.6s; opacity: .7; } .fx-sea i:nth-child(4) { bottom: 66%; animation-delay: -3.7s; width: 70%; opacity: .5; }
+@keyframes fx-sea { from { transform: translateX(-6%) scaleX(.85); opacity: .3; } to { transform: translateX(6%) scaleX(1.05); opacity: 1; } }
+.fx-haze { inset: 0; background: radial-gradient(ellipse at 20% 100%, rgb(var(--accent) / .14), transparent 55%), radial-gradient(ellipse at 85% 90%, rgb(var(--primary) / .14), transparent 50%); animation: fx-breathe 9s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .fx-glitch i, .fx-radar i, .fx-boot > div, .fx-flicker, .fx-sunrays i, .fx-sea i, .fx-haze { animation: none; } }
+
+/* Chế độ nhẹ */
+html.bc-lite .btn-primary::after { animation: none !important; display: none; }
+html.bc-lite .font-display { animation: none !important; }
+
+@keyframes fx-blobs { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(4%, 3%, 0) scale(1.12); } }
+@keyframes fx-gshine { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+html[data-skin='glass'][data-theme='dark'] .card, html[data-skin='glass'][data-theme='dark'] .btn, html[data-skin='glass'][data-theme='dark'] .input { box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.07), 0 10px 34px rgb(0 0 0 / .35); }
+@media (prefers-reduced-motion: reduce) { html[data-skin='glass']::before, html[data-skin='glass'] .card::after { animation: none !important; } }

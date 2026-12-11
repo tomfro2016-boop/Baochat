@@ -51,6 +51,12 @@ export const SKINS: Skin[] = [
     dark: v('30 25 18', '40 33 24', '52 44 32', '76 64 46', '240 230 208', '176 160 132', '210 120 60', '150 170 100'),
   },
   {
+    id: 'glass', name: 'Kính Liquid', desc: 'Kính mờ trong suốt kiểu iPhone: bo tròn, viền sáng, nền nhoè màu.', radius: 22,
+    layers: [], tints: [{ id: 'blue', label: 'Xanh iOS', color: '#0a84ff' }, { id: 'pink', label: 'Hồng', color: '#ff6482' }, { id: 'mint', label: 'Bạc hà', color: '#63e6be' }],
+    light: v('222 234 252', '255 255 255', '236 243 255', '206 220 244', '18 26 44', '92 108 138', '10 132 255', '94 92 230'),
+    dark: v('9 13 26', '30 38 62', '44 54 84', '70 82 118', '240 244 255', '150 164 196', '64 156 255', '125 122 255', '255 255 255'),
+  },
+  {
     id: 'sunset', name: 'Hoàng hôn', desc: 'Cam tím ấm áp, năng động.',
     layers: [{ id: 'stars', label: 'Sao lấp lánh & sao băng' }, { id: 'clouds', label: 'Mây trôi' }, { id: 'glow', label: 'Mặt trời toả sáng' }],
     tints: [{ id: 'gold', label: 'Vàng', color: '#ffd27a' }, { id: 'pink', label: 'Hồng', color: '#ff9ec4' }, { id: 'white', label: 'Trắng', color: '#ffffff' }],

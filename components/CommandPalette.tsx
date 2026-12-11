@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AudioLines, Bot, TreePine, BarChart3, Bookmark, EyeOff, Moon, NotebookPen, Palette, Library, FolderKanban, Wrench, BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
+import { AudioLines, Gamepad2, Bot, TreePine, BarChart3, Bookmark, EyeOff, Moon, NotebookPen, Palette, Library, FolderKanban, Wrench, BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 import { VOICE_EVENT } from './VoiceChat';
@@ -67,6 +67,7 @@ export default function CommandPalette() {
       { id: 'a-voice', label: tr('Trò chuyện giọng nói', 'Voice chat'), hint: tr('hành động', 'action'), icon: AudioLines, href: '', run: () => window.dispatchEvent(new Event(VOICE_EVENT)) },
       { id: 'a-note', label: tr('Ghi nhanh', 'Quick note'), hint: tr('hành động', 'action'), icon: NotebookPen, href: '', run: () => window.dispatchEvent(new Event('bc-quicknote-open')) },
       { id: 'skins', label: tr('Giao diện tổng thể (trong Cài đặt)', 'Whole-app theme (in Settings)'), icon: Palette, href: '/settings' },
+      { id: 'games', label: tr('Trò chơi (chơi được khi mất mạng)', 'Games (work offline)'), icon: Gamepad2, href: '/games' },
       { id: 'noel', label: tr('Sự kiện Noel', 'Christmas event'), icon: TreePine, href: '/noel' },
       { id: 'a-priv', label: tr('Bật/tắt chế độ riêng tư', 'Toggle privacy mode'), hint: tr('hành động', 'action'), icon: EyeOff, href: '', run: () => setUi({ privacy: !getUi().privacy }) },
       { id: 'saved', label: tr('Tin nhắn đã lưu', 'Saved messages'), icon: Bookmark, href: '/saved' },

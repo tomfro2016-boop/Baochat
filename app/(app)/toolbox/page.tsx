@@ -14,6 +14,7 @@ import ColorTools from '@/components/toolbox/ColorTools';
 import DevTools from '@/components/toolbox/DevTools';
 import WriteExtra from '@/components/toolbox/WriteExtra';
 import LifeCalc from '@/components/toolbox/LifeCalc';
+import Pocket from '@/components/toolbox/Pocket';
 import Study from '@/components/toolbox/Study';
 import Wellness from '@/components/toolbox/Wellness';
 import Money from '@/components/toolbox/Money';
@@ -26,7 +27,7 @@ import Plan from '@/components/toolbox/Plan';
 import TextExtra from '@/components/toolbox/TextExtra';
 
 
-type Tab = 'focus' | 'calc' | 'units' | 'dates' | 'text' | 'board' | 'random' | 'events' | 'color' | 'dev' | 'write' | 'life' | 'study' | 'well' | 'money' | 'time' | 'cal' | 'num' | 'media' | 'games' | 'plan' | 'textx';
+type Tab = 'focus' | 'pocket' | 'calc' | 'units' | 'dates' | 'text' | 'board' | 'random' | 'events' | 'color' | 'dev' | 'write' | 'life' | 'study' | 'well' | 'money' | 'time' | 'cal' | 'num' | 'media' | 'games' | 'plan' | 'textx';
 
 /* ---------- Tập trung: Pomodoro + việc + âm nền ---------- */
 function Focus() {
@@ -421,6 +422,7 @@ const GROUPS: { title: [string, string]; items: { k: Tab; icon: LucideIcon; name
   { title: ['Tính toán', 'Calculate'], items: [
     { k: 'cal', icon: CalendarRange, name: ['Lịch âm dương', 'Calendar'], desc: ['Lịch tháng, ngày lễ, ngày làm việc', 'Lunar calendar, holidays, business days'] },
     { k: 'num', icon: Binary, name: ['Số, mã & CSS', 'Numbers & codes'], desc: ['Cơ số, La Mã, lãi kép, Morse, gradient', 'Bases, Roman, interest, Morse, gradient'] },
+    { k: 'pocket', icon: Calculator, name: ['Máy tính bỏ túi', 'Pocket calculator'], desc: ['Cơ bản + khoa học, lịch sử, bàn phím', 'Basic + scientific, history, keyboard'] },
     { k: 'calc', icon: Calculator, name: ['Máy tính nhanh', 'Calculators'], desc: ['Chia tiền, phần trăm, vay vốn', 'Bill split, percent, loans'] },
     { k: 'units', icon: Ruler, name: ['Đổi đơn vị', 'Units'], desc: ['Độ dài, khối lượng, nhiệt độ…', 'Length, mass, temperature…'] },
     { k: 'dates', icon: CalendarDays, name: ['Ngày tháng', 'Dates'], desc: ['Khoảng cách và cộng trừ ngày', 'Date differences and math'] },
@@ -482,6 +484,7 @@ export default function ToolboxPage() {
             <span className="flex items-center gap-2 text-sm font-medium"><cur.icon size={16} className="text-primary" /> {tr(cur.name[0], cur.name[1])}</span>
           </div>
           {tab === 'focus' && <Focus />}
+          {tab === 'pocket' && <Pocket />}
           {tab === 'calc' && <Calc />}
           {tab === 'units' && <Units />}
           {tab === 'dates' && <Dates />}

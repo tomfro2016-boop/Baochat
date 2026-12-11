@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Page } from '@/components/ui';
 
 type BC = { mount: (el: HTMLElement) => { destroy: () => void } };
 
@@ -31,10 +32,10 @@ export default function GamesPage() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-3xl p-4 md:p-6">
+    <Page title="Trò chơi" subtitle="46 trò chơi lưu sẵn trên thiết bị, vẫn chơi được khi mất mạng.">
       <p className="mb-3 text-xs text-muted">Các trò chơi được lưu sẵn trên thiết bị, nên vẫn chơi được khi mất mạng (sau lần mở đầu tiên). Điểm kỷ lục lưu cục bộ.</p>
       {err && <p className="text-sm text-red-500">Không tải được trò chơi. Hãy thử lại khi có mạng.</p>}
       <div ref={ref} />
-    </div>
+    </Page>
   );
 }

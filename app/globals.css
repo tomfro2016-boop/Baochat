@@ -504,3 +504,9 @@ html.bc-lite .font-display { animation: none !important; }
 @keyframes fx-gshine { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
 html[data-skin='glass'][data-theme='dark'] .card, html[data-skin='glass'][data-theme='dark'] .btn, html[data-skin='glass'][data-theme='dark'] .input { box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.07), 0 10px 34px rgb(0 0 0 / .35); }
 @media (prefers-reduced-motion: reduce) { html[data-skin='glass']::before, html[data-skin='glass'] .card::after { animation: none !important; } }
+@keyframes fx-hue { to { filter: hue-rotate(360deg); } }
+@keyframes fx-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes fx-gpulse { 0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 8px 20px rgb(var(--primary) / .3); } 50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 10px 30px rgb(var(--primary) / .6); } }
+@keyframes fx-gfloat { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@keyframes fx-gspot { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(90vw, 60vh, 0); } }
+@media (prefers-reduced-motion: reduce) { html[data-skin='glass'] .btn-primary, html[data-skin='glass'] .card, html[data-skin='glass'] body::before { animation: none !important; } }

@@ -8,6 +8,7 @@ import rehypeKatex from 'rehype-katex';
 import rehypeHighlight from 'rehype-highlight';
 import 'katex/dist/katex.min.css';
 import { Check, Copy } from 'lucide-react';
+import { openArtifact } from '@/lib/client/artifacts';
 import ChartBlock, { parseChart } from './ChartBlock';
 import ActionCard, { parseAction } from './ActionCard';
 import HandoffCard, { parseHandoff } from './HandoffCard';
@@ -42,8 +43,13 @@ function CodeBlock({ children }: { children: any }) {
     <div className="code-block my-3 overflow-hidden rounded-lg border border-line">
       <div className="flex items-center justify-between bg-[#1c1a16] px-4 py-1.5 text-xs text-[#948e83]">
         <span className="font-mono">{lang}</span>
+        {(lang === 'html' || lang === 'svg') && (
+          <button className="ml-auto mr-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[#F0A528] transition-colors duration-150 hover:bg-white/10" onClick={() => openArtifact({ title: (/<title>([^<]{1,60})<\/title>/i.exec(text)?.[1]) || (lang === 'svg' ? 'Hình SVG' : 'Trang web'), lang: lang as 'html' | 'svg', code: text })}>
+            Mở Artifact
+          </button>
+        )}
         {lang === 'html' && (
-          <button className="ml-auto mr-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[#F0A528] transition-colors duration-150 hover:bg-white/10" onClick={() => setRunApp((v) => !v)}>
+          <button className="mr-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[#F0A528] transition-colors duration-150 hover:bg-white/10" onClick={() => setRunApp((v) => !v)}>
             {runApp ? 'Ẩn' : 'Chạy thử'}
           </button>
         )}

@@ -326,8 +326,8 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
 
       {variant === 'full' && (
         <nav className="shrink-0 border-t border-line px-2 py-1.5">
-          <div className="flex items-center gap-1">
-            <div className={`flex min-w-0 flex-1 items-center gap-0.5 ${navOpen ? 'hidden' : ''}`}>
+          <div className="flex items-start gap-1">
+            <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-0.5 ${navOpen ? 'hidden' : ''}`}>
               {[{ href: '', icon: AudioLines, label: tr('Trò chuyện giọng nói', 'Voice chat') }, ...main].map((n) => n.href ? (
                 <Link key={n.href} href={n.href} onClick={onNavigate} title={n.label} aria-label={n.label} className={`icon-btn !h-8 !w-8 shrink-0 ${isOn(n.href) ? '!bg-surface2 !text-primary' : ''}`}><n.icon size={16} strokeWidth={1.6} /></Link>
               ) : (

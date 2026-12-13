@@ -426,7 +426,7 @@ const GROUPS: { title: [string, string]; items: { k: Tab; icon: LucideIcon; name
     { k: 'calc', icon: Calculator, name: ['Máy tính nhanh', 'Calculators'], desc: ['Chia tiền, phần trăm, vay vốn', 'Bill split, percent, loans'] },
     { k: 'units', icon: Ruler, name: ['Đổi đơn vị', 'Units'], desc: ['Độ dài, khối lượng, nhiệt độ…', 'Length, mass, temperature…'] },
     { k: 'dates', icon: CalendarDays, name: ['Ngày tháng', 'Dates'], desc: ['Khoảng cách và cộng trừ ngày', 'Date differences and math'] },
-    { k: 'money', icon: Wallet, name: ['Tiền bạc', 'Money'], desc: ['Sổ chi tiêu, giảm giá, VAT, tip', 'Expenses, discount, VAT'] },
+    { k: 'money', icon: Wallet, name: ['Tiền bạc', 'Money'], desc: ['Thu chi, ngân sách, tiết kiệm, chi định kỳ, VAT', 'Budget, savings, recurring, VAT'] },
     { k: 'well', icon: Leaf, name: ['Sức khỏe nhẹ nhàng', 'Wellbeing'], desc: ['Tâm trạng, uống nước, giờ ngủ', 'Mood, water, bedtime'] },
     { k: 'life', icon: Heart, name: ['Đời sống', 'Life'], desc: ['GPA, BMI, lịch âm, tuổi', 'GPA, BMI, lunar, age'] },
   ] },

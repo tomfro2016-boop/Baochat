@@ -1,5 +1,5 @@
 // Service worker của Baochat: mở nhanh hơn và hiện trang ngoại tuyến khi mất mạng.
-const VERSION = 'bc-v3';
+const VERSION = 'bc-v4';
 // Các trang được lưu để mở khi ngoại tuyến (nội dung dữ liệu vẫn lấy từ bộ nhớ trên thiết bị, không nằm trong HTML)
 const OFFLINE_PAGES = ['/life'];
 const PRECACHE = ['/offline.html', '/games.js', '/logo.png', '/icon.png'];

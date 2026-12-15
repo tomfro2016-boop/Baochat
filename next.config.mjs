@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Mã bản dựng (commit trên Vercel) để app biết khi web có bản mới
+  env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA || 'dev' },
   poweredByHeader: false,
   serverExternalPackages: ['pg', 'pdfkit', 'exceljs', 'pptxgenjs', 'docx', 'nodemailer', 'mammoth', 'bcryptjs'],
   outputFileTracingIncludes: {

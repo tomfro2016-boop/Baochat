@@ -3,6 +3,8 @@ import { Be_Vietnam_Pro, JetBrains_Mono, Source_Serif_4 } from 'next/font/google
 import 'highlight.js/styles/github-dark.css';
 import './globals.css';
 import Providers from '@/components/Providers';
+import Splash from '@/components/Splash';
+import UpdateWatcher from '@/components/UpdateWatcher';
 
 const sans = Be_Vietnam_Pro({ subsets: ['latin', 'vietnamese'], weight: ['300', '400', '500', '600', '700'], variable: '--font-sans', display: 'swap' });
 const serif = Source_Serif_4({ subsets: ['latin', 'vietnamese'], weight: ['400', '500', '600'], variable: '--font-serif', display: 'swap' });
@@ -31,7 +33,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          <Splash />
+          <UpdateWatcher />
+          {children}
+        </Providers>
       </body>
     </html>
   );

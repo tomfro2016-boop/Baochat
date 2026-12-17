@@ -5,6 +5,8 @@ import { ArrowLeft, Braces, CalendarClock, CalendarDays, Calculator, Check, Copy
 import { Page, Section } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { numberToVietnamese } from '@/lib/client/vnWords';
+import { noAccent } from '@/lib/fin';
+import { Search as SearchIcon, Star, X as XIcon } from 'lucide-react';
 import { ls, num, fmt, todayKey, Row, In } from '@/components/toolbox/kit';
 import { burst } from '@/lib/client/pm';
 import Board from '@/components/toolbox/Board';
@@ -446,37 +448,81 @@ const GROUPS: { title: [string, string]; items: { k: Tab; icon: LucideIcon; name
 export default function ToolboxPage() {
   const { tr } = useApp();
   const [tab, setTab] = useState<Tab | null>(null);
+  const [q, setQ] = useState('');
+  const [pins, setPins] = useState<Tab[]>([]);
+  const [recent, setRecent] = useState<Tab[]>([]);
+  const valid = (k: string): k is Tab => GROUPS.some((g) => g.items.some((i) => i.k === k));
   useEffect(() => {
-    const h = window.location.hash.slice(1) as Tab;
-    if (GROUPS.some((g) => g.items.some((i) => i.k === h))) setTab(h);
+    const h = () => {
+      const k = window.location.hash.slice(1);
+      if (valid(k)) setTab(k);
+      else if (!k) setTab(null);
+    };
+    h();
+    setPins(ls.get<string[]>('bc_tb_pins', []).filter(valid));
+    setRecent(ls.get<string[]>('bc_tb_recent', []).filter(valid));
+    window.addEventListener('hashchange', h);
+    return () => window.removeEventListener('hashchange', h);
   }, []);
   const open = (k: Tab | null) => {
     setTab(k);
+    if (k) {
+      const r = [k, ...recent.filter((x) => x !== k)].slice(0, 4);
+      setRecent(r);
+      ls.set('bc_tb_recent', r);
+    }
     history.replaceState(null, '', k ? `#${k}` : window.location.pathname);
     window.scrollTo({ top: 0 });
+  };
+  const togglePin = (k: Tab) => {
+    const n = pins.includes(k) ? pins.filter((x) => x !== k) : [...pins, k];
+    setPins(n);
+    ls.set('bc_tb_pins', n);
   };
   const cur = GROUPS.flatMap((g) => g.items).find((i) => i.k === tab);
   return (
     <Page title={tr('Hộp đồ nghề', 'Toolbox')} subtitle={tr('Hàng chục công cụ chạy ngay trên máy bạn: không tốn token, phần lớn dùng được khi mất mạng.', 'Dozens of tools that run on your device: no tokens, most work offline.')} wide>
       {!cur ? (
         <div className="space-y-7">
-          {GROUPS.map((g) => (
-            <section key={g.title[0]}>
-              <p className="mono-label mb-2.5">{tr(g.title[0], g.title[1])}</p>
-              <div className="stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-                {g.items.map((it) => (
-                  <button key={it.k} onClick={() => open(it.k)} className="card group flex flex-col items-start gap-3 p-3.5 text-left sm:p-4 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"><it.icon size={20} /></span>
-                    <span>
-                      <span className="block text-sm font-semibold">{tr(it.name[0], it.name[1])}</span>
-                      <span className="mt-0.5 block text-xs leading-5 text-muted">{tr(it.desc[0], it.desc[1])}</span>
-                    </span>
-                  </button>
-                ))}
+          <div className="relative">
+            <SearchIcon size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+            <input className="input !pl-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Tìm công cụ… (tiền, giờ, màu, mật khẩu)', 'Search tools…')} aria-label="search" />
+            {q && <button className="icon-btn absolute right-1.5 top-1/2 -translate-y-1/2" onClick={() => setQ('')} aria-label="clear"><XIcon size={14} /></button>}
+          </div>
+          {(() => {
+            const all = GROUPS.flatMap((g) => g.items);
+            const card = (it: (typeof all)[number]) => (
+              <div key={it.k} className="relative">
+                <button onClick={() => open(it.k)} className="card group flex h-full w-full flex-col items-start gap-3 p-3.5 text-left sm:p-4 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"><it.icon size={20} /></span>
+                  <span>
+                    <span className="block text-sm font-semibold">{tr(it.name[0], it.name[1])}</span>
+                    <span className="mt-0.5 block text-xs leading-5 text-muted">{tr(it.desc[0], it.desc[1])}</span>
+                  </span>
+                </button>
+                <button onClick={() => togglePin(it.k)} aria-label={pins.includes(it.k) ? 'unpin' : 'pin'} title={pins.includes(it.k) ? tr('Bỏ ghim', 'Unpin') : tr('Ghim lên đầu', 'Pin to top')} className={`absolute right-2 top-2 rounded-md p-1.5 transition-colors ${pins.includes(it.k) ? 'text-primary' : 'text-muted opacity-60 hover:opacity-100'}`}>
+                  <Star size={15} fill={pins.includes(it.k) ? 'currentColor' : 'none'} />
+                </button>
               </div>
-            </section>
-          ))}
+            );
+            const grid = (items: typeof all) => <div className="stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">{items.map(card)}</div>;
+            const k = noAccent(q).trim();
+            if (k) {
+              const hit = all.filter((i) => noAccent(`${i.name[0]} ${i.name[1]} ${i.desc[0]} ${i.desc[1]}`).includes(k));
+              return hit.length ? <section><p className="mono-label mb-2.5">{tr(`${hit.length} kết quả`, `${hit.length} results`)}</p>{grid(hit)}</section> : <p className="text-sm text-muted">{tr('Không có công cụ nào khớp.', 'No tools match.')}</p>;
+            }
+            const pinned = pins.map((p) => all.find((i) => i.k === p)).filter(Boolean) as typeof all;
+            const rec = recent.filter((r) => !pins.includes(r)).map((p) => all.find((i) => i.k === p)).filter(Boolean) as typeof all;
+            return (
+              <>
+                {pinned.length > 0 && <section><p className="mono-label mb-2.5">{tr('Đã ghim', 'Pinned')}</p>{grid(pinned)}</section>}
+                {rec.length > 0 && <section><p className="mono-label mb-2.5">{tr('Dùng gần đây', 'Recent')}</p>{grid(rec)}</section>}
+                {GROUPS.map((g) => <section key={g.title[0]}><p className="mono-label mb-2.5">{tr(g.title[0], g.title[1])}</p>{grid(g.items)}</section>)}
+              </>
+            );
+          })()}
         </div>
+
       ) : (
         <>
           <div className="mb-4 flex items-center gap-3">

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Section } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { num, fmt, Row, In } from './kit';
-import Finance from './Finance';
+import Hub from './money/Hub';
 
 function Deals() {
   const { tr } = useApp();
@@ -32,10 +32,5 @@ function Deals() {
 }
 
 export default function Money() {
-  return (
-    <>
-      <Finance />
-      <Deals />
-    </>
-  );
+  return <Hub tools={<Deals />} />;
 }

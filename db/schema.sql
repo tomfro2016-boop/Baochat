@@ -441,3 +441,72 @@ CREATE TABLE IF NOT EXISTS author_profiles (
   bio text NOT NULL DEFAULT '',
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- ===== Liên kết ngân hàng (nhận biến động số dư qua webhook SePay) và Quỹ =====
+-- Không lưu mật khẩu ngân hàng. Chỉ lưu băm của token trong URL và băm của API key.
+CREATE TABLE IF NOT EXISTS bank_links (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  label          text NOT NULL,
+  bank           text NOT NULL,
+  account_tail   text NOT NULL DEFAULT '',
+  token_hash     text NOT NULL UNIQUE,
+  key_hash       text NOT NULL,
+  active         boolean NOT NULL DEFAULT true,
+  last_event_at  timestamptz,
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS bank_links_user_idx ON bank_links (user_id);
+
+CREATE TABLE IF NOT EXISTS bank_txns (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  link_id        uuid NOT NULL REFERENCES bank_links(id) ON DELETE CASCADE,
+  ext_id         text NOT NULL,
+  direction      text NOT NULL CHECK (direction IN ('in','out')),
+  amount         bigint NOT NULL CHECK (amount > 0),
+  content        text NOT NULL DEFAULT '',
+  balance_after  bigint,
+  occurred_at    timestamptz NOT NULL,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (link_id, ext_id)
+);
+CREATE INDEX IF NOT EXISTS bank_txns_user_idx ON bank_txns (user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS funds (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id      uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name          text NOT NULL,
+  kind          text NOT NULL DEFAULT 'saving' CHECK (kind IN ('saving','shared','emergency','invest','other')),
+  target        bigint NOT NULL DEFAULT 0 CHECK (target >= 0),
+  note          text NOT NULL DEFAULT '',
+  pay_info      text NOT NULL DEFAULT '',
+  code          text NOT NULL UNIQUE,          -- mã đưa vào nội dung chuyển khoản để tự ghi nhận góp quỹ
+  invite_code   text NOT NULL UNIQUE,          -- mã mời thành viên
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS funds_owner_idx ON funds (owner_id);
+
+CREATE TABLE IF NOT EXISTS fund_members (
+  fund_id    uuid NOT NULL REFERENCES funds(id) ON DELETE CASCADE,
+  user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role       text NOT NULL DEFAULT 'member' CHECK (role IN ('owner','member')),
+  joined_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (fund_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS fund_members_user_idx ON fund_members (user_id);
+
+CREATE TABLE IF NOT EXISTS fund_entries (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  fund_id      uuid NOT NULL REFERENCES funds(id) ON DELETE CASCADE,
+  user_id      uuid REFERENCES users(id) ON DELETE SET NULL,
+  kind         text NOT NULL CHECK (kind IN ('in','out')),
+  amount       bigint NOT NULL CHECK (amount > 0),
+  note         text NOT NULL DEFAULT '',
+  source       text NOT NULL DEFAULT 'manual' CHECK (source IN ('manual','bank')),
+  bank_txn_id  uuid UNIQUE REFERENCES bank_txns(id) ON DELETE SET NULL,
+  confirmed    boolean NOT NULL DEFAULT false,
+  occurred_on  date NOT NULL,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fund_entries_fund_idx ON fund_entries (fund_id, created_at DESC);

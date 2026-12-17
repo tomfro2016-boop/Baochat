@@ -8,6 +8,8 @@ import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 import { VOICE_EVENT } from './VoiceChat';
 import { getUi, setUi } from '@/lib/client/uiprefs';
+import { commitQuickAdd, previewQuickAdd } from '@/lib/client/finquick';
+import { noAccent } from '@/lib/fin';
 
 type Item = { id: string; label: string; hint?: string; icon: LucideIcon; href: string; run?: () => void };
 
@@ -55,6 +57,9 @@ export default function CommandPalette() {
       { id: 'care', label: tr('Tiện ích đời sống', 'Life toolkit'), icon: HeartPulse, href: '/care' },
       { id: 'rooms', label: tr('Phòng AI', 'AI rooms'), icon: Users, href: '/rooms' },
       { id: 'toolbox', label: tr('Hộp đồ nghề', 'Toolbox'), icon: Wrench, href: '/toolbox' },
+      { id: 'tb-money', label: tr('Tiền bạc (thu chi, ví, quỹ, ngân hàng)', 'Money (ledger, wallets, funds)'), hint: tr('hộp đồ nghề', 'toolbox'), icon: Coins, href: '/toolbox#money' },
+      { id: 'tb-focus', label: tr('Tập trung (Pomodoro)', 'Focus (Pomodoro)'), hint: tr('hộp đồ nghề', 'toolbox'), icon: Wrench, href: '/toolbox#focus' },
+      { id: 'tb-plan', label: tr('Kế hoạch (OKR, Eisenhower)', 'Planning'), hint: tr('hộp đồ nghề', 'toolbox'), icon: Wrench, href: '/toolbox#plan' },
       { id: 'stats', label: tr('Thống kê', 'Statistics'), icon: BarChart3, href: '/stats' },
       { id: 'tools', label: tr('Công cụ viết', 'Writing tools'), icon: PenLine, href: '/tools' },
       { id: 'personalize', label: tr('Cá nhân hóa', 'Personalize'), icon: SlidersHorizontal, href: '/personalize' },
@@ -83,7 +88,16 @@ export default function CommandPalette() {
     const chats: Item[] = convs.map((c) => ({ id: c.id, label: c.title, hint: tr('trò chuyện', 'chat'), icon: MessageSquare, href: `/c/${c.id}` }));
     const all = [...base, ...act, ...pr, ...chats];
     const k = q.trim().toLowerCase();
-    return k ? all.filter((i) => i.label.toLowerCase().includes(k)) : all.slice(0, 10);
+    const found = k ? all.filter((i) => i.label.toLowerCase().includes(k)) : all.slice(0, 10);
+    // Ghi nhanh thu chi: chỉ khi câu mở đầu rõ ràng bằng "chi/thu/mua/tiêu/nhận" hoặc dấu +/-, tránh ghi nhầm khi đang tìm trang
+    if (/^(chi|thu|mua|tieu|nhan|\+|-)\s/.test(noAccent(q.trim()) + ' ')) {
+      const p = previewQuickAdd(q);
+      if (p) {
+        const qa: Item = { id: 'qa', label: `${p.t === 'in' ? tr('Ghi thu', 'Add income') : tr('Ghi chi', 'Add expense')} ${p.v.toLocaleString('vi-VN')}đ · ${p.n}`, hint: tr('ghi nhanh', 'quick add'), icon: Coins, href: '', run: () => { commitQuickAdd(q); } };
+        return [qa, ...found];
+      }
+    }
+    return found;
   }, [q, convs, me, tr, theme, setTheme]);
 
   useEffect(() => setIdx(0), [q]);

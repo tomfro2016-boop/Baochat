@@ -194,6 +194,12 @@ export default function Finance() {
     setGoals(ls.get('bc_fin_goal', []));
     setDebts(ls.get('bc_fin_debt', []));
   }, []);
+  // Giao dịch từ liên kết ngân hàng / dán tin nhắn vừa được nhập vào sổ: tải lại danh sách
+  useEffect(() => {
+    const f = () => setTx(ls.get<Tx[]>('bc_fin_tx', []));
+    window.addEventListener('bc:fin-sync', f);
+    return () => window.removeEventListener('bc:fin-sync', f);
+  }, []);
   const saveTx = (l: Tx[]) => { setTx(l); ls.set('bc_fin_tx', l.slice(-5000)); };
   const saveBud = (b: Record<string, number>) => { setBud(b); ls.set('bc_fin_bud', b); };
   const saveRecs = (l: Rec[]) => { setRecs(l); ls.set('bc_fin_rec', l); };

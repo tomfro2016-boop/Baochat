@@ -54,7 +54,7 @@ export function TplThumb({ t, onPick }: { t: Tpl; onPick: () => void }) {
 export default function LeftPanel(p: {
   tab: LeftTab; design: Design;
   addLayers: (l: Layer[]) => void; applyTemplate: (d: Design) => void; setBg: (f: Fill) => void;
-  addFiles: (f: File[]) => void; addImageKey: (k: string) => void; addLogo: (src: string) => void;
+  addFiles: (f: File[]) => void; addImageKey: (k: string) => void; addLogo: (src: string) => void; addAiImage: (src: string) => void;
   applyBrandFonts: (head: string, body: string) => void; onAi: (r: { name: string; bg: Fill; layers: Layer[] }) => void;
   brand: Brand; setBrand: (b: Brand) => void;
 }) {
@@ -67,6 +67,10 @@ export default function LeftPanel(p: {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [confirmTpl, setConfirmTpl] = useState<Tpl | null>(null);
+  const [imgPrompt, setImgPrompt] = useState('');
+  const [imgAspect, setImgAspect] = useState('1:1');
+  const [imgBusy, setImgBusy] = useState(false);
+  const [imgErr, setImgErr] = useState('');
 
   const center = (w: number, h: number) => ({ x: (d.w - w) / 2, y: (d.h - h) / 2 });
   const addShape = (shape: ShapeKind, extra: Partial<Parameters<typeof mkShape>[1]> = {}) => {
@@ -80,6 +84,13 @@ export default function LeftPanel(p: {
   };
   const tplPick = (t: Tpl) => { if (d.layers.length) setConfirmTpl(t); else p.applyTemplate(t.make()); };
 
+  const genImage = async () => {
+    setImgErr(''); setImgBusy(true);
+    try {
+      const r = await api<{ mime: string; data: string }>('/api/images/generate', { body: { prompt: imgPrompt.trim(), aspect: imgAspect } });
+      p.addAiImage(`data:${r.mime};base64,${r.data}`);
+    } catch (e: any) { setImgErr(e?.message || tr('Không tạo được ảnh', 'Could not generate')); } finally { setImgBusy(false); }
+  };
   const gen = async () => {
     setErr(''); setBusy(true);
     try {
@@ -168,7 +179,15 @@ export default function LeftPanel(p: {
               </div>
             </>
           )}
-          <div className="mt-4 flex items-center gap-2 rounded-lg border border-dashed border-line p-3 text-xs text-muted"><ImagePlus size={16} />{tr('Tạo ảnh bằng AI: sắp có.', 'AI image generation: coming soon.')}</div>
+          <div className="mt-5 space-y-2 rounded-lg border border-line p-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted"><ImagePlus size={14} /> {tr('Tạo ảnh bằng AI', 'AI image')}</div>
+            <textarea className="input min-h-[70px] !text-sm" maxLength={600} placeholder={tr('Mô tả ảnh bạn cần…', 'Describe the image…')} value={imgPrompt} onChange={(e) => setImgPrompt(e.target.value)} />
+            <div className="flex gap-2">
+              <select className="input !h-8 !text-sm" value={imgAspect} onChange={(e) => setImgAspect(e.target.value)}><option value="1:1">1:1</option><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="4:3">4:3</option><option value="3:4">3:4</option></select>
+              <button className="btn btn-primary !h-8 flex-1 text-xs" disabled={imgBusy || imgPrompt.trim().length < 3} onClick={genImage}>{imgBusy ? tr('Đang vẽ…', 'Drawing…') : tr('Tạo và thêm vào trang', 'Generate & add')}</button>
+            </div>
+            {imgErr && <p className="text-xs text-red-600">{imgErr}</p>}
+          </div>
         </>
       )}
 

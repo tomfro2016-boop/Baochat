@@ -510,3 +510,41 @@ CREATE TABLE IF NOT EXISTS fund_entries (
   created_at   timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS fund_entries_fund_idx ON fund_entries (fund_id, created_at DESC);
+
+-- ===== Tác vụ AI theo lịch (Đợt 30) =====
+CREATE TABLE IF NOT EXISTS ai_tasks (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id       uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title         text NOT NULL,
+  prompt        text NOT NULL,
+  freq          text NOT NULL CHECK (freq IN ('once','daily','weekly','monthly')),
+  at_time       text NOT NULL DEFAULT '07:00',          -- HH:MM theo giờ Việt Nam
+  weekday       int  CHECK (weekday BETWEEN 0 AND 6),    -- 0 = Chủ nhật
+  month_day     int  CHECK (month_day BETWEEN 1 AND 31),
+  once_at       timestamptz,
+  use_search    boolean NOT NULL DEFAULT false,
+  notify_email  boolean NOT NULL DEFAULT false,
+  model_id      text,
+  active        boolean NOT NULL DEFAULT true,
+  next_run_at   timestamptz,
+  last_run_at   timestamptz,
+  last_status   text,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ai_tasks_user_idx ON ai_tasks (user_id);
+CREATE INDEX IF NOT EXISTS ai_tasks_due_idx ON ai_tasks (next_run_at) WHERE active;
+
+CREATE TABLE IF NOT EXISTS ai_task_runs (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  task_id      uuid NOT NULL REFERENCES ai_tasks(id) ON DELETE CASCADE,
+  user_id      uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  started_at   timestamptz NOT NULL DEFAULT now(),
+  finished_at  timestamptz,
+  status       text NOT NULL CHECK (status IN ('ok','error','skipped')),
+  trigger      text NOT NULL DEFAULT 'schedule' CHECK (trigger IN ('schedule','manual')),
+  output       text,
+  error        text,
+  tokens       int NOT NULL DEFAULT 0,
+  seen         boolean NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS ai_task_runs_task_idx ON ai_task_runs (task_id, started_at DESC);

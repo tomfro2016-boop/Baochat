@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Shapes, AudioLines, Compass, Boxes, Gamepad2, Bot, TreePine, BarChart3, Bookmark, EyeOff, Moon, NotebookPen, Palette, Library, FolderKanban, Wrench, BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
+import { CalendarClock, ImagePlus, Shapes, AudioLines, Compass, Boxes, Gamepad2, Bot, TreePine, BarChart3, Bookmark, EyeOff, Moon, NotebookPen, Palette, Library, FolderKanban, Wrench, BookOpen, Coins, HeartPulse, PenLine, CornerDownLeft, MessageSquare, Plus, Search, Settings, Shield, SlidersHorizontal, Users, Wand2, type LucideIcon } from 'lucide-react';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 import { VOICE_EVENT } from './VoiceChat';
@@ -53,6 +53,8 @@ export default function CommandPalette() {
       { id: 'projects', label: tr('Dự án', 'Projects'), icon: FolderKanban, href: '/projects' },
       { id: 'prompts', label: tr('Lời nhắc đã lưu', 'Saved prompts'), icon: Bookmark, href: '/prompts' },
       { id: 'studio', label: 'Studio', icon: Wand2, href: '/studio' },
+      { id: 'tasks', label: tr('Tác vụ AI theo lịch', 'Scheduled AI tasks'), icon: CalendarClock, href: '/tasks' },
+      { id: 'images', label: tr('Tạo ảnh bằng AI', 'AI images'), icon: ImagePlus, href: '/images' },
       { id: 'design', label: tr('Thiết kế (poster, logo, mạng xã hội)', 'Design (posters, logos, social)'), icon: Shapes, href: '/design' },
       { id: 'life', label: tr('Sổ tay', 'Notebook'), icon: BookOpen, href: '/life' },
       { id: 'care', label: tr('Tiện ích đời sống', 'Life toolkit'), icon: HeartPulse, href: '/care' },

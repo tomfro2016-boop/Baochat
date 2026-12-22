@@ -128,6 +128,16 @@ export default function Editor({ id }: { id: string }) {
     };
     t.src = src;
   };
+  const addAiImage = (src: string) => {
+    const key = uid();
+    const t = new Image();
+    t.onload = () => {
+      const d = ref.current!, k = Math.min(1, (d.w * 0.7) / t.width, (d.h * 0.7) / t.height), w = Math.round(t.width * k), h = Math.round(t.height * k);
+      const layer = mkImage(key, { x: (d.w - w) / 2, y: (d.h - h) / 2, w, h, name: 'Ảnh AI' });
+      commit((x) => ({ ...x, images: { ...x.images, [key]: src }, layers: [...x.layers, layer] })); setSel([layer.id]); setTab('props');
+    };
+    t.src = src;
+  };
   const addLogo = async (src: string) => {
     const key = uid();
     const t = new Image();
@@ -255,7 +265,7 @@ export default function Editor({ id }: { id: string }) {
             {LEFT_TABS.map(([k, vi, en]) => <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-2.5 py-1.5 text-xs transition-colors ${tab === k ? 'bg-primary text-on-primary' : 'text-muted hover:bg-line/50 hover:text-ink'}`}>{tr(vi, en)}</button>)}
           </nav>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <LeftPanel tab={LEFT_TABS.some((x) => x[0] === tab) ? (tab as LeftTab) : 'templates'} design={design} addLayers={addLayers} applyTemplate={applyTemplate} setBg={setBg} addFiles={addFiles} addImageKey={addImageKey} addLogo={addLogo} applyBrandFonts={applyBrandFonts} onAi={onAi} brand={brand} setBrand={setBrand} />
+            <LeftPanel tab={LEFT_TABS.some((x) => x[0] === tab) ? (tab as LeftTab) : 'templates'} design={design} addLayers={addLayers} applyTemplate={applyTemplate} setBg={setBg} addFiles={addFiles} addImageKey={addImageKey} addLogo={addLogo} addAiImage={addAiImage} applyBrandFonts={applyBrandFonts} onAi={onAi} brand={brand} setBrand={setBrand} />
           </div>
         </aside>
 
@@ -283,7 +293,7 @@ export default function Editor({ id }: { id: string }) {
             {[...LEFT_TABS.map(([k, vi, en]) => [k, vi, en] as [string, string, string]), ['props', 'Thuộc tính', 'Properties'] as [string, string, string]].map(([k, vi, en]) => <button key={k} onClick={() => setTab(k as LeftTab | 'props')} className={`shrink-0 rounded-lg px-3 py-1.5 text-xs ${tab === k ? 'bg-primary text-on-primary' : 'text-muted'}`}>{tr(vi, en)}</button>)}
           </nav>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {showProps ? <Props design={design} sel={sel.filter((i) => design.layers.some((l) => l.id === i))} palette={palette} commit={commit} onDuplicate={duplicate} onDelete={del} onReplaceImage={(lid) => { replaceId.current = lid; picker.current?.click(); }} /> : <LeftPanel tab={tab as LeftTab} design={design} addLayers={addLayers} applyTemplate={applyTemplate} setBg={setBg} addFiles={addFiles} addImageKey={addImageKey} addLogo={addLogo} applyBrandFonts={applyBrandFonts} onAi={onAi} brand={brand} setBrand={setBrand} />}
+            {showProps ? <Props design={design} sel={sel.filter((i) => design.layers.some((l) => l.id === i))} palette={palette} commit={commit} onDuplicate={duplicate} onDelete={del} onReplaceImage={(lid) => { replaceId.current = lid; picker.current?.click(); }} /> : <LeftPanel tab={tab as LeftTab} design={design} addLayers={addLayers} applyTemplate={applyTemplate} setBg={setBg} addFiles={addFiles} addImageKey={addImageKey} addLogo={addLogo} addAiImage={addAiImage} applyBrandFonts={applyBrandFonts} onAi={onAi} brand={brand} setBrand={setBrand} />}
           </div>
         </div>
       </div>

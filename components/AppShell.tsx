@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarClock, ImagePlus, Shapes, AudioLines, Compass, Boxes, Gamepad2, TreePine, Bot, Bookmark, Flame, Palette, Library, FolderKanban, NotebookPen, LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { Code2, CalendarClock, ImagePlus, Shapes, AudioLines, Compass, Boxes, Gamepad2, TreePine, Bot, Bookmark, Flame, Palette, Library, FolderKanban, NotebookPen, LayoutGrid, MessageSquare, ChevronDown, Archive, BarChart3, Wrench, BookOpen, Check, Coins, Download, Folder, HeartPulse, LogOut, Menu, MoreHorizontal, Moon, Pencil, PenLine, Pin, PinOff, Plus, Search, Settings, Shield, SlidersHorizontal, Star, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { Avatar, Countdown, Logo, Spinner } from './ui';
 import CountUp from './fx/CountUp';
 import CommandPalette from './CommandPalette';
@@ -26,6 +26,7 @@ import { noelState, getNoelPref, NOEL_EVENT } from '@/lib/client/noel';
 import VoiceChat, { VOICE_EVENT } from './VoiceChat';
 import Interactions from './Interactions';
 import { pctColor } from '@/lib/client/pm';
+import VerifiedBadge from '@/components/VerifiedBadge';
 import { useApp } from './Providers';
 import { api } from '@/lib/client/api';
 import { timeAgo } from '@/lib/client/util';
@@ -138,6 +139,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
     { href: '/studio', icon: Wand2, label: 'Studio' },
     { href: '/design', icon: Shapes, label: tr('Thiết kế', 'Design') },
     { href: '/images', icon: ImagePlus, label: tr('Tạo ảnh', 'AI images') },
+    { href: '/developers', icon: Code2, label: tr('Nhà phát triển', 'Developers') },
     { href: '/tasks', icon: CalendarClock, label: tr('Tác vụ theo lịch', 'Scheduled tasks') },
     { href: '/life', icon: BookOpen, label: tr('Sổ tay', 'Notebook') },
     { href: '/rooms', icon: Users, label: tr('Phòng AI', 'AI rooms') },
@@ -401,7 +403,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
             <button onClick={() => setAcctOpen((o) => !o)} aria-haspopup="menu" aria-expanded={acctOpen} className="flex min-w-0 flex-1 items-center rounded-lg p-1.5 text-left transition-colors hover:bg-surface2">
               <Avatar name={me.user.displayName} url={me.user.avatarUrl} size={34} />
               <div className="ml-3 min-w-0 flex-1">
-                <p className="truncate text-sm">{me.user.displayName}</p>
+                <p className="flex min-w-0 items-center gap-1 text-sm"><span className="truncate">{me.user.displayName}</span><VerifiedBadge kind={me.user.badge} /></p>
                 <p className="truncate font-mono text-[11px] text-muted">{me.user.publicId}</p>
               </div>
             </button>
@@ -425,7 +427,7 @@ function Sidebar({ onNavigate, variant = 'full' }: { onNavigate?: () => void; va
 }
 
 function mobileTitle(p: string, tr: (a: string, b: string) => string) {
-  const m: [string, string][] = [['/tasks', tr('Tác vụ theo lịch', 'Scheduled tasks')], ['/images', tr('Tạo ảnh', 'AI images')], ['/design', tr('Thiết kế', 'Design')], ['/bots', tr('Chatbot con', 'Chatbots')], ['/noel', tr('Sự kiện Noel', 'Christmas')], ['/games', tr('Trò chơi', 'Games')], ['/explore', tr('Khám phá', 'Explore')], ['/artifacts', 'Artifact'], ['/library', tr('Thư viện', 'Library')], ['/projects', tr('Dự án', 'Projects')], ['/prompts', tr('Lời nhắc', 'Prompts')], ['/saved', tr('Đã lưu', 'Saved')], ['/appearance', tr('Giao diện', 'Appearance')], ['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
+  const m: [string, string][] = [['/developers', tr('Nhà phát triển', 'Developers')], ['/admin/verification', tr('Duyệt hồ sơ', 'Verification')], ['/tasks', tr('Tác vụ theo lịch', 'Scheduled tasks')], ['/images', tr('Tạo ảnh', 'AI images')], ['/design', tr('Thiết kế', 'Design')], ['/bots', tr('Chatbot con', 'Chatbots')], ['/noel', tr('Sự kiện Noel', 'Christmas')], ['/games', tr('Trò chơi', 'Games')], ['/explore', tr('Khám phá', 'Explore')], ['/artifacts', 'Artifact'], ['/library', tr('Thư viện', 'Library')], ['/projects', tr('Dự án', 'Projects')], ['/prompts', tr('Lời nhắc', 'Prompts')], ['/saved', tr('Đã lưu', 'Saved')], ['/appearance', tr('Giao diện', 'Appearance')], ['/studio', 'Studio'], ['/life', tr('Sổ tay', 'Notebook')], ['/rooms', tr('Phòng AI', 'AI rooms')], ['/toolbox', tr('Hộp đồ nghề', 'Toolbox')], ['/tools', tr('Công cụ viết', 'Writing tools')], ['/care', tr('Đời sống', 'Life')], ['/stats', tr('Thống kê', 'Statistics')], ['/settings', tr('Cài đặt', 'Settings')], ['/personalize', tr('Cá nhân hóa', 'Personalize')], ['/admin', 'Admin'], ['/tokens', 'Token']];
   return m.find(([k]) => p.startsWith(k))?.[1] ?? 'Baochat';
 }
 

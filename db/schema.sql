@@ -548,3 +548,60 @@ CREATE TABLE IF NOT EXISTS ai_task_runs (
   seen         boolean NOT NULL DEFAULT false
 );
 CREATE INDEX IF NOT EXISTS ai_task_runs_task_idx ON ai_task_runs (task_id, started_at DESC);
+
+-- ===== Tài khoản nhà phát triển, xác minh danh tính, API key (Đợt 31) =====
+ALTER TABLE users ADD COLUMN IF NOT EXISTS badge text CHECK (badge IN ('maker','business'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS badge_at timestamptz;
+
+CREATE TABLE IF NOT EXISTS dev_applications (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind           text NOT NULL CHECK (kind IN ('maker','business')),
+  status         text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','pending','approved','rejected','cancelled')),
+  full_name      text NOT NULL,
+  birth_date     date NOT NULL,
+  org_name       text,
+  tax_code       text,
+  website        text,
+  purpose        text NOT NULL,
+  doc_type       text NOT NULL CHECK (doc_type IN ('cccd','driver_license','passport')),
+  consent_at     timestamptz NOT NULL,
+  consent_ver    text NOT NULL,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  submitted_at   timestamptz,
+  decided_at     timestamptz,
+  decided_by     uuid REFERENCES users(id) ON DELETE SET NULL,
+  reject_reason  text,
+  docs_purged_at timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS dev_app_one_open ON dev_applications (user_id) WHERE status IN ('draft','pending');
+CREATE INDEX IF NOT EXISTS dev_app_status_idx ON dev_applications (status, submitted_at);
+
+-- Ảnh giấy tờ chỉ lưu ở dạng mã hoá AES-256-GCM (iv|tag|dữ liệu), xoá ngay khi có quyết định.
+CREATE TABLE IF NOT EXISTS dev_documents (
+  application_id uuid NOT NULL REFERENCES dev_applications(id) ON DELETE CASCADE,
+  side           text NOT NULL CHECK (side IN ('front','back')),
+  size           int  NOT NULL,
+  enc            bytea NOT NULL,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (application_id, side)
+);
+CREATE TABLE IF NOT EXISTS dev_access_log (
+  id             bigserial PRIMARY KEY,
+  application_id uuid NOT NULL,
+  admin_id       uuid,
+  action         text NOT NULL,
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS api_keys (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name         text NOT NULL,
+  prefix       text NOT NULL,
+  key_hash     text NOT NULL UNIQUE,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  last_used_at timestamptz,
+  revoked_at   timestamptz
+);
+CREATE INDEX IF NOT EXISTS api_keys_user_idx ON api_keys (user_id);

@@ -28,6 +28,7 @@ export type User = {
   is_guest: boolean;
   created_at: string;
   last_seen_at: string;
+  badge: 'maker' | 'business' | null;
   /** Được tính ở server tại mỗi request - KHÔNG tin cột role một mình. */
   isAdmin: boolean;
 };
@@ -93,5 +94,6 @@ export function publicUser(u: User) {
     memoryEnabled: u.memory_enabled,
     useHistory: u.use_history,
     createdAt: u.created_at,
+    badge: u.badge ?? null,
   };
 }

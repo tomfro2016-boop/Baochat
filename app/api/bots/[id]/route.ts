@@ -16,7 +16,7 @@ export const GET = handler(async (_req, ctx) => {
     `SELECT b.id, b.owner_id, b.name, b.emoji, b.tagline, b.intro, b.greeting, b.starters, b.ui_mode, b.html, b.is_public, b.uses, b.likes, b.reports, b.categories, b.persona,
             EXISTS (SELECT 1 FROM bot_likes l WHERE l.bot_id = b.id AND l.user_id = $2) AS liked,
             b.personality, b.instructions, (b.cover IS NOT NULL) AS has_cover, (extract(epoch FROM b.updated_at))::bigint AS ver,
-            u.display_name AS owner_name, ap.id AS author_id, ap.pen_name AS author_name
+            u.display_name AS owner_name, u.badge AS owner_badge, ap.id AS author_id, ap.pen_name AS author_name
      FROM bots b JOIN users u ON u.id = b.owner_id LEFT JOIN author_profiles ap ON ap.user_id = b.owner_id WHERE b.id = $1`, [id, u.id]));
   if (!b) throw new ApiError(404, 'Không tìm thấy chatbot');
   const mine = b.owner_id === u.id;

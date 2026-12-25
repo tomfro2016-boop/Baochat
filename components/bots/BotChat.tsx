@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import VerifiedBadge from '@/components/VerifiedBadge';
 import { ArrowLeft, ArrowUp, Check, Flag, Heart, Info, Link2, Pencil, RotateCcw, X } from 'lucide-react';
 import Markdown from '@/components/Markdown';
 import { ErrorNote, Spinner } from '@/components/ui';
@@ -10,7 +11,7 @@ import { api } from '@/lib/client/api';
 import { BOT_CSP } from '@/lib/client/bot-template';
 import { BotCover } from '@/components/bots/BotCard';
 
-type Bot = { id: string; name: string; emoji: string; tagline: string; intro: string; greeting: string; starters: string[]; ui_mode: 'default' | 'html'; html: string | null; is_public: boolean; uses: number; likes: number; liked: boolean; mine: boolean; categories: string[]; persona: string; has_cover: boolean; ver: number | string; author_id: string | null; author_name: string };
+type Bot = { id: string; name: string; emoji: string; tagline: string; intro: string; greeting: string; starters: string[]; ui_mode: 'default' | 'html'; html: string | null; is_public: boolean; uses: number; likes: number; liked: boolean; mine: boolean; categories: string[]; persona: string; has_cover: boolean; ver: number | string; author_id: string | null; author_name: string; owner_badge?: 'maker' | 'business' | null };
 type Msg = { role: 'user' | 'assistant'; content: string };
 
 export default function BotChat({ id }: { id: string }) {
@@ -195,7 +196,7 @@ export default function BotChat({ id }: { id: string }) {
             <div className="mb-3 flex items-center"><h2 className="font-display flex-1 text-xl">{bot.emoji} {bot.name}</h2><button className="icon-btn" onClick={() => setInfo(false)} aria-label="close"><X size={18} /></button></div>
             {bot.tagline && <p className="text-sm">{bot.tagline}</p>}
             {bot.intro && <p className="mt-2 whitespace-pre-wrap text-sm text-muted">{bot.intro}</p>}
-            <p className="mt-3 text-xs text-muted">{tr('Tạo bởi', 'By')} {bot.author_id ? <Link href={`/bots/author/${bot.author_id}`} className="underline">{bot.author_name}</Link> : bot.author_name} · {bot.uses} {tr('lượt trò chuyện', 'chats')} · {bot.likes} {tr('lượt thích', 'likes')}</p>
+            <p className="mt-3 text-xs text-muted">{tr('Tạo bởi', 'By')} {bot.author_id ? <Link href={`/bots/author/${bot.author_id}`} className="underline">{bot.author_name}</Link> : bot.author_name} <VerifiedBadge kind={bot.owner_badge} label size={13} /> · {bot.uses} {tr('lượt trò chuyện', 'chats')} · {bot.likes} {tr('lượt thích', 'likes')}</p>
             <p className="mt-2 text-xs text-muted">{tr('Chatbot do người dùng tạo, câu trả lời của AI có thể sai. Trò chuyện với chatbot không tốn token; lịch sử được lưu trên thiết bị này.', 'User-made chatbot; AI answers can be wrong. Chatting is free of tokens; history is stored on this device.')}</p>
             {bot.ui_mode === 'html' && !bot.mine && <p className="mt-2 text-xs text-muted">{tr('Giao diện do người tạo cung cấp, chạy trong khung cô lập: không đọc được tài khoản hay dữ liệu của bạn và không truy cập được mạng.', 'The interface is supplied by the creator and runs in an isolated frame: it cannot read your account or data, or reach the network.')}</p>}
           </div>

@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Activity, AlertTriangle, Bell, Bot, Eye, Cpu, Database, Lock, LockOpen, Megaphone, Plus, RefreshCw, ScrollText, Settings2, Trash2, Users, X, Zap } from 'lucide-react';
+import { BadgeCheck, Activity, AlertTriangle, Bell, Bot, Eye, Cpu, Database, Lock, LockOpen, Megaphone, Plus, RefreshCw, ScrollText, Settings2, Trash2, Users, X, Zap } from 'lucide-react';
 import { ErrorNote, Field, OkNote, Page, Section, Spinner, Stat, Toggle } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { api } from '@/lib/client/api';
@@ -767,6 +769,9 @@ export default function AdminPage() {
             <t.icon size={15} /> {t.label}
           </button>
         ))}
+        <Link href="/admin/verification" className="inline-flex shrink-0 items-center gap-2 rounded-md border border-line px-4 py-2 text-sm text-muted transition-colors hover:bg-surface2 hover:text-ink">
+          <BadgeCheck size={15} /> {tr('Duyệt nhà phát triển', 'Developer verification')}
+        </Link>
       </div>
       {tab === 'overview' && <Overview />}
       {tab === 'users' && <UsersTab />}

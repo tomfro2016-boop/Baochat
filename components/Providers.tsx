@@ -24,6 +24,7 @@ export type Me = {
     email: string;
     emailVerified: boolean;
     displayName: string;
+    badge?: 'maker' | 'business' | null;
     avatarUrl: string | null;
     isAdmin: boolean;
     isGuest: boolean;
